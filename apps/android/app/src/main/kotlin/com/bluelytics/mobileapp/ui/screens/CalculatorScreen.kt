@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -68,6 +69,7 @@ import com.bluelytics.mobileapp.domain.CurrencyGroup
 import com.bluelytics.mobileapp.domain.NBSP
 import com.bluelytics.mobileapp.domain.Quote
 import com.bluelytics.mobileapp.domain.calcCurrencies
+import com.bluelytics.mobileapp.domain.currencyFlag
 import com.bluelytics.mobileapp.domain.formatForeign
 import com.bluelytics.mobileapp.domain.formatInteger
 import com.bluelytics.mobileapp.domain.formatPesos
@@ -195,7 +197,7 @@ fun CalculatorScreen(strings: Strings) {
                                 Column(Modifier.weight(1f)) {
                                     Text(strings.currency.uppercase(), style = BlType.label())
                                     Spacer(Modifier.height(3.dp))
-                                    Text("${currency.code} · ${currency.name}", maxLines = 2, overflow = TextOverflow.Ellipsis, style = sans(16f, weight = 600, height = 1.25f))
+                                    Text("${currencyFlag(currency.code)?.let { "$it " } ?: ""}${currency.code} · ${currency.name}", maxLines = 2, overflow = TextOverflow.Ellipsis, style = sans(16f, weight = 600, height = 1.25f))
                                 }
                                 GlyphIcon(Glyph.chevronDown, 18.dp, Bl.brandInk)
                                 Spacer(Modifier.width(12.dp))
@@ -393,6 +395,12 @@ private fun CurrencySheet(currencies: List<CalcCurrency>, selected: String, stri
                                     .padding(horizontal = Bl.gutter, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                // The flag, or an empty slot of the same width so the codes stay aligned.
+                                Text(
+                                    currencyFlag(currency.code) ?: "",
+                                    Modifier.width(32.dp).clearAndSetSemantics {},
+                                    style = sans(18f),
+                                )
                                 Text(
                                     currency.code,
                                     Modifier.width(52.dp),

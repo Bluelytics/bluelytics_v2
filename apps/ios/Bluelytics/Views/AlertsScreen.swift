@@ -20,7 +20,7 @@ struct AlertsScreen: View {
                         Spacer().frame(height: 8)
                         styled(strings.alertsLead, BlType.body()).fixedSize(horizontal: false, vertical: true)
                         Spacer().frame(height: 22)
-                        SwitchPanel(alerts: model.alerts, strings: strings)
+                        SwitchPanel(strings: strings)
                         Spacer().frame(height: 36)
                         SectionHead(strings.lastAlert)
                         Spacer().frame(height: 14)
@@ -64,10 +64,14 @@ struct AlertsScreen: View {
 }
 
 private struct SwitchPanel: View {
-    let alerts: AlertsController
     let strings: Strings
+    // Observed here, not passed in: the controller is the same object before and after a change, so a
+    // `let alerts` input looked unchanged and SwiftUI kept showing the old switch until the next
+    // full redraw (turning alerts off never updated the panel).
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
+        let alerts = model.alerts
         let on = alerts.enabled
         let enabled = alerts.supported && !alerts.busy
         let problem: String? = alerts.problem.map { $0 == .denied ? strings.alertsDenied : strings.alertsFailed }

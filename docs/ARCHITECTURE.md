@@ -333,7 +333,7 @@ hreflang (`es`, `en`, `x-default`) and sitemaps.
 | `/api` | `/en/api` | prerendered docs (corrected: `date`/`source` field names, `days` = rows, `currency.json`) |
 | `/acerca` | `/en/about` | prerendered |
 | `/estado` | `/en/status` | SSR 60 s: source health |
-| `/privacy.html` | — | static, unchanged content (URL registered with the app stores) |
+| `/privacy.html` | — | static: the apps' privacy policy, `apps/web/src/privacy.html` (URL registered with the app stores) |
 | `/sitemap.xml` (+ pages, history), `/robots.txt`, `/llms.txt`, `/widget`, `/embed.js` | | endpoints/static |
 
 Requirements: prices in the HTML (no client fetch needed to read them); per-page title/description with

@@ -166,7 +166,7 @@ production when it signs an App Store build. Visible alerts need no background m
 
 ### Version
 
-`MARKETING_VERSION` (2.0.0) and `CURRENT_PROJECT_VERSION` (5000000) are in the project's build
+`MARKETING_VERSION` (2.0.1) and `CURRENT_PROJECT_VERSION` (5000002) are in the project's build
 settings. Raise both for every upload, and set `appVersion` in
 `BluelyticsCore/Sources/BluelyticsCore/Config.swift` to the same version (a test checks it).
 
