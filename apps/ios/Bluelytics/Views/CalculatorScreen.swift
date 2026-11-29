@@ -123,7 +123,7 @@ struct CalculatorScreen: View {
                         HStack(spacing: 0) {
                             VStack(alignment: .leading, spacing: 3) {
                                 styled(strings.currency.uppercased(), BlType.label())
-                                styled("\(currency.code) · \(currency.name)", sans(16, weight: 600, height: 1.25))
+                                styled("\(currencyFlag(currency.code).map { "\($0) " } ?? "")\(currency.code) · \(currency.name)", sans(16, weight: 600, height: 1.25))
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
@@ -323,6 +323,11 @@ private struct CurrencySheet: View {
         let active = currency.code == selected
         return Button { onPick(currency.code) } label: {
             HStack(spacing: 0) {
+                // The flag, or an empty slot of the same width so the codes stay aligned.
+                Text(verbatim: currencyFlag(currency.code) ?? "")
+                    .font(.system(size: 18))
+                    .frame(width: 32, alignment: .leading)
+                    .accessibilityHidden(true)
                 styled(currency.code, mono(13, weight: 600, color: active ? Bl.text : Bl.brandInk, tracking: 0.04, height: 1.2))
                     .frame(width: 52, alignment: .leading)
                 styled(currency.name, sans(15.5, weight: active ? 600 : 400, color: active ? Bl.text : Bl.soft, height: 1.25))

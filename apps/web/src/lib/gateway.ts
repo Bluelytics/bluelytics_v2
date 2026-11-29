@@ -42,7 +42,7 @@ export function finalizeResponse(request: Request, response: Response, productio
 
 /**
  * Legacy URLs answered before Astro, whose routing maps `/x.html` to `/x` (docs/legacy/legacy-frontend.md
- * §9.1–9.2): `/index.html` → `/`, and the app's privacy policy byte for byte at `/privacy.html`
+ * §9.1–9.2): `/index.html` → `/`, and the apps' privacy policy (src/privacy.html) at `/privacy.html`
  * (registered with the app stores). `null` for every other request.
  */
 export function legacyResponse(request: Request): Response | null {

@@ -20,7 +20,8 @@
     "@astrojs/cloudflare": "14.4.9",
     "@bluelytics/core": "workspace:*",
     "@bluelytics/db": "workspace:*",
-    "astro": "7.4.13"
+    "astro": "7.4.13",
+    "country-flag-emoji-polyfill": "^0.1.10"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
