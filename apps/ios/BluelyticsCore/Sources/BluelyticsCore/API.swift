@@ -82,7 +82,7 @@ public final class BluelyticsAPI: Sendable {
         do {
             response = try await client.get(
                 URL(string: feed.url)!,
-                headers: ["accept": "application/json", "user-agent": "Bluelytics-App/\(appVersion) (iOS)"],
+                headers: ["accept": "application/json", "user-agent": userAgent],
                 timeout: timeout
             )
         } catch {

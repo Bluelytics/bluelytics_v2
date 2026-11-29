@@ -4,6 +4,16 @@ import Foundation
 /// Marketing version; equal to MARKETING_VERSION in the Xcode project (a test checks it).
 public let appVersion = "2.0.1"
 
+/// The user agent of every request: `Bluelytics-App/2.0.1 (iOS)`, or `(watchOS)` from the watch app
+/// and its widgets, so the server logs tell them apart.
+public let userAgent: String = {
+    #if os(watchOS)
+    return "Bluelytics-App/\(appVersion) (watchOS)"
+    #else
+    return "Bluelytics-App/\(appVersion) (iOS)"
+    #endif
+}()
+
 /// The public API (apps/api): the same endpoints every third-party consumer uses.
 public let apiBase = "https://api.bluelytics.com.ar"
 

@@ -43,7 +43,10 @@ tool/ci.sh core                     # the core's tests (swift test)
 tool/ci.sh test                     # the app's tests on the newest iPhone simulator, and every
                                     # screen in both languages as PNG files in build/screenshots/
 tool/ci.sh build                    # a Release device build without signing, as a compile check
-tool/ci.sh                          # all three
+                                    # (it builds the watch app and both widget extensions too)
+tool/ci.sh watch                    # the watch app on the newest Apple Watch simulator, with
+                                    # screenshots in build/screenshots/watch/
+tool/ci.sh                          # all four
 
 # The data layer against the production API, to catch a contract change the fixtures hide.
 cd BluelyticsCore && LIVE=1 swift test --filter LiveAPITests
@@ -92,7 +95,13 @@ Bluelytics/
   Theme/                   colours and type from the site
   Views/                   one file per tab, the shell, chart, ticker tape, blade and shared pieces
   Resources/               fonts, asset catalog, privacy manifest
-Support/                 Info.plist and the entitlements
+Shared/GlanceKit.swift   used by the watch app and both widget extensions: loading with a last-good
+                         fallback, the refresh schedule, the palette, the sparkline
+Watch/                   the Apple Watch app (target BluelyticsWatch, com.bluelytics.mobile.watchkitapp):
+                         blue, official and euro, one page each; it fetches on its own
+Widgets/                 the blue-rate widget, built twice: BluelyticsWidgets (iPhone home and lock
+                         screen) and BluelyticsWatchWidgets (watch complications, Smart Stack)
+Support/                 Info.plist, the widgets' Info.plist and the entitlements
 BluelyticsTests/         screenshot test, configuration test, fixtures
 tool/ci.sh               build and test commands
 ```
@@ -167,7 +176,8 @@ production when it signs an App Store build. Visible alerts need no background m
 ### Version
 
 `MARKETING_VERSION` (2.0.1) and `CURRENT_PROJECT_VERSION` (5000002) are in the project's build
-settings. Raise both for every upload, and set `appVersion` in
+settings of all four targets (the app, the watch app and the two widget extensions must match).
+Raise them in every target for every upload, and set `appVersion` in
 `BluelyticsCore/Sources/BluelyticsCore/Config.swift` to the same version (a test checks it).
 
 The build number starts at 5,000,000 to stay above every build of the earlier apps.
@@ -176,7 +186,9 @@ The build number starts at 5,000,000 to stay above every build of the earlier ap
 
 The bundle id is `com.bluelytics.mobile` and signing is automatic for team `9AGK8J3LYF`.
 
-1. Xcode: destination "Any iOS Device", Product → Archive.
+1. Xcode: scheme Bluelytics, destination "Any iOS Device", Product → Archive. The archive carries
+   the watch app and both widget extensions; App Store Connect asks for watch screenshots
+   (`tool/ci.sh watch`).
 2. Organizer → Distribute App → App Store Connect.
 3. Try it in TestFlight before submitting.
 
