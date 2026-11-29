@@ -6,7 +6,8 @@ import Foundation
 import SwiftUI
 
 /// The device language as the apps use it (the iPhone app's own language choice isn't shared).
-var glanceLocale: AppLocale { Settings.deviceLocale(preferredLanguages: Locale.preferredLanguages) }
+/// Same rule as `Settings.deviceLocale` (which is main-actor isolated): any Spanish is `es`.
+var glanceLocale: AppLocale { Locale.preferredLanguages.first.map { $0.hasPrefix("es") } == true ? .es : .en }
 
 enum GlanceLoader {
     private static let latestKey = "glance.latest"
