@@ -1,8 +1,10 @@
-// The Apple Watch app: the blue dollar, the official dollar and the euro, one page each (scroll the
-// Digital Crown). It fetches on its own, over the watch's Wi-Fi or cellular, so it works without the
-// iPhone nearby.
+// The Apple Watch app: one page per rate (scroll the Digital Crown), all with the same view; a tap or
+// a sideways swipe changes the price shown large (sell, buy, average), and the button in the corner
+// opens a dollars-to-pesos converter driven by the crown. It fetches on its own, over the watch's
+// Wi-Fi or cellular, so it works without the iPhone nearby.
 import BluelyticsCore
 import SwiftUI
+import WatchKit
 import WidgetKit
 
 @main
@@ -63,89 +65,206 @@ struct WatchRoot: View {
     }
 }
 
+/// For the screenshots (tool/ci.sh): `-startPage oficial` opens on that rate, `-startPage converter`
+/// on the converter, and `-side buy` sets the price. Launch arguments are read as defaults.
+private let startPage = UserDefaults.standard.string(forKey: "startPage")
+
 private struct Pages: View {
     let glance: Glance
     let stale: Bool
-
-    private var locale: AppLocale { glanceLocale }
-    private var strings: Strings { Strings.of(locale) }
+    @State private var page: Rate = startPage.flatMap(Rate.init(rawValue:)) ?? .blue
+    @State private var converting = startPage == "converter"
+    /// The price shown large, remembered.
+    @AppStorage("side") private var sideName = Side.sell.rawValue
 
     var body: some View {
+        let side = Side(rawValue: sideName) ?? .sell
         NavigationStack {
-            pages
-        }
-    }
-
-    private var pages: some View {
-        TabView {
-            if let blue = glance.latest.blue {
-                QuotePage(title: strings.blue, quote: blue, move: glance.snapshot.blueMove, spark: glance.spark,
-                          note: glance.snapshot.gap.map { "\(strings.gap) \(formatPercent($0, locale))" },
-                          updated: glance.latest.updatedAt, stale: stale)
+            TabView(selection: $page) {
+                ForEach(glance.latest.rates, id: \.self) { rate in
+                    QuotePage(rate: rate, glance: glance, stale: stale, side: side,
+                              onSide: { sideName = $0.rawValue }, onConvert: { converting = true })
+                        .tag(rate)
+                }
             }
-            if let oficial = glance.latest.oficial {
-                QuotePage(title: strings.oficial, quote: oficial, move: glance.snapshot.oficialMove, spark: [],
-                          note: nil, updated: glance.latest.updatedAt, stale: stale)
-            }
-            if let euro = glance.latest.blueEuro {
-                QuotePage(title: strings.euroBlue, quote: euro, move: nil, spark: [],
-                          note: glance.latest.oficialEuro.map { "\(strings.euroOficial) \(formatPesos($0.sell, locale))" },
-                          updated: glance.latest.updatedAt, stale: stale)
+            .tabViewStyle(.verticalPage)
+            .navigationDestination(isPresented: $converting) {
+                if let blue = glance.latest.blue {
+                    ConverterView(blue: blue, oficial: glance.latest.oficial)
+                }
             }
         }
-        .tabViewStyle(.verticalPage)
     }
 }
 
+/// One rate: the chosen price large, its move against the previous close and the last weeks as a
+/// line (the dollars; the euros have no daily series), and the other price underneath.
 private struct QuotePage: View {
-    let title: String
-    let quote: Quote
-    let move: Move?
-    let spark: [Int]
-    let note: String?
-    let updated: Date?
+    let rate: Rate
+    let glance: Glance
     let stale: Bool
+    let side: Side
+    let onSide: (Side) -> Void
+    let onConvert: () -> Void
 
     private var locale: AppLocale { glanceLocale }
     private var strings: Strings { Strings.of(locale) }
 
     var body: some View {
+        let move = glance.snapshot.move(rate, side)
+        let spark = glance.spark(rate, side)
         VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: strings.sell.uppercased())
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(GlanceColor.dim)
-            Text(verbatim: formatPesos(quote.sell, locale))
-                .font(.system(size: 34, weight: .bold).monospacedDigit())
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-            if move != nil {
-                Text(verbatim: "\(moveText(move, locale))  \(formatSignedAmount(move!.delta, locale))")
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(GlanceColor.of(move))
-            }
-            if spark.count > 1 {
-                Sparkline(values: spark).frame(height: 28).padding(.vertical, 2)
-            }
-            HStack {
-                Text(verbatim: strings.buy)
-                Spacer()
-                Text(verbatim: formatPesos(quote.buy, locale)).monospacedDigit()
-            }
-            .font(.system(size: 13))
-            .foregroundStyle(GlanceColor.dim)
-            if let note {
-                Text(verbatim: note)
-                    .font(.system(size: 12).monospacedDigit())
+            HStack(spacing: 6) {
+                Text(verbatim: strings.sideName(side).uppercased())
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(GlanceColor.dim)
+                // Three prices to tap through.
+                HStack(spacing: 3) {
+                    ForEach(Side.allCases, id: \.self) { value in
+                        Circle()
+                            .fill(value == side ? GlanceColor.brand : GlanceColor.dim.opacity(0.45))
+                            .frame(width: 4, height: 4)
+                    }
+                }
+                .accessibilityHidden(true)
             }
-            if let updated {
+            if let quote = glance.latest.quote(rate) {
+                Text(verbatim: formatPesos(quote.value(side), locale))
+                    .font(.system(size: 34, weight: .bold).monospacedDigit())
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                if let move {
+                    Text(verbatim: "\(moveText(move, locale))  \(formatSignedAmount(move.delta, locale))")
+                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(GlanceColor.of(move))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                if spark.count > 1 {
+                    // Gives way first on the small watches.
+                    Sparkline(values: spark).frame(minHeight: 8, maxHeight: 28).padding(.vertical, 2)
+                }
+                other(quote)
+                if rate == .blue, let gap = glance.snapshot.gap {
+                    Text(verbatim: "\(strings.gap) \(formatPercent(gap, locale))")
+                        .font(.system(size: 12).monospacedDigit())
+                        .foregroundStyle(GlanceColor.dim)
+                }
+            }
+            if let updated = glance.latest.updatedAt {
                 Text(verbatim: "\(stale ? "⚠︎ " : "")\(strings.updated) \(formatTime(updated))")
                     .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(stale ? GlanceColor.down : GlanceColor.dim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .navigationTitle(title)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .onTapGesture { change(side.next) }
+        // Sideways only: up and down belongs to the pages.
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
+            let across = drag.translation.width, along = drag.translation.height
+            guard abs(across) > abs(along) * 1.5 else { return }
+            change(across < 0 ? side.next : side.previous)
+        })
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text(verbatim: locale == .es ? "Tocá para cambiar entre venta, compra y promedio" : "Tap to switch between sell, buy and average"))
+        .navigationTitle(strings.rateName(rate))
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onConvert) {
+                    Image(systemName: "arrow.left.arrow.right")
+                }
+                .accessibilityLabel(Text(verbatim: strings.calcTitle))
+            }
+        }
         .containerBackground(GlanceColor.background.gradient, for: .tabView)
+    }
+
+    private func change(_ value: Side) {
+        WKInterfaceDevice.current().play(.click)
+        onSide(value)
+    }
+
+    /// Under the large price: the buy price when sell is large, sell when buy is, both for the average.
+    private func other(_ quote: Quote) -> some View {
+        let label: String
+        let value: String
+        switch side {
+        case .sell:
+            label = strings.buy
+            value = formatPesos(quote.buy, locale)
+        case .buy:
+            label = strings.sell
+            value = formatPesos(quote.sell, locale)
+        case .average:
+            label = "\(strings.buy) / \(strings.sell)"
+            value = "\(formatAmount(quote.buy, locale)) / \(formatAmount(quote.sell, locale))"
+        }
+        return HStack(spacing: 6) {
+            Text(verbatim: label)
+            Spacer(minLength: 0)
+            Text(verbatim: value).monospacedDigit()
+        }
+        .font(.system(size: 13))
+        .foregroundStyle(GlanceColor.dim)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+}
+
+/// Dollars to pesos at the blue rate (and the official one): the Digital Crown sets the amount.
+private struct ConverterView: View {
+    let blue: Quote
+    let oficial: Quote?
+    /// A position in `converterAmounts`, which the crown moves a step at a time.
+    @State private var position = Double(converterStart)
+    @FocusState private var focused: Bool
+
+    private var locale: AppLocale { glanceLocale }
+    private var strings: Strings { Strings.of(locale) }
+
+    var body: some View {
+        let amount = converterAmount(at: position)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: "US$" + (locale == .es ? nbsp : "") + formatInteger(amount, locale))
+                .font(.system(size: 30, weight: .bold).monospacedDigit())
+                .foregroundStyle(GlanceColor.brand)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .focusable()
+                .focused($focused)
+                .digitalCrownRotation(
+                    $position, from: 0, through: Double(converterAmounts.count - 1), by: 1,
+                    sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true
+                )
+                .accessibilityValue(Text(verbatim: formatInteger(amount, locale)))
+            row(strings.ifYouBuy, amount * blue.sell)
+            row(strings.ifYouSell, amount * blue.buy)
+            if let oficial {
+                row(strings.oficialShort, amount * oficial.sell)
+            }
+            Text(verbatim: "\(strings.blue) · \(locale == .es ? "girá la corona" : "turn the crown")")
+                .font(.system(size: 11))
+                .foregroundStyle(GlanceColor.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .navigationTitle(strings.calcTitle)
+        .onAppear { focused = true }
+    }
+
+    private func row(_ label: String, _ pesos: Int) -> some View {
+        HStack(spacing: 6) {
+            Text(verbatim: label).foregroundStyle(GlanceColor.dim)
+            Spacer(minLength: 0)
+            Text(verbatim: formatPesos(pesos, locale)).monospacedDigit().fontWeight(.semibold)
+        }
+        .font(.system(size: 14))
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 }

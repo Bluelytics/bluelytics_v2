@@ -35,10 +35,12 @@ print(best[1])
 '
 }
 
-# The newest Apple Watch simulator installed (the largest one of that runtime).
+# An Apple Watch simulator of the newest runtime installed: the largest one, or with `small` the
+# smallest (to check that the pages fit).
 watch_simulator() {
   xcrun simctl list devices available -j | python3 -c '
-import json, sys
+import json, re, sys
+small = len(sys.argv) > 1 and sys.argv[1] == "small"
 devices = json.load(sys.stdin)["devices"]
 best = None
 for runtime, items in devices.items():
@@ -46,14 +48,16 @@ for runtime, items in devices.items():
         continue
     version = tuple(int(p) for p in runtime.rsplit("watchOS-", 1)[-1].split("-") if p.isdigit())
     for d in items:
-        if d.get("isAvailable") and d["name"].startswith("Apple Watch"):
-            rank = (version, "Ultra" in d["name"], d["name"])
+        size = re.search(r"\((\d+)mm\)", d["name"])
+        if d.get("isAvailable") and d["name"].startswith("Apple Watch") and size:
+            mm = int(size.group(1))
+            rank = (version, -mm if small else mm)
             if best is None or rank > best[0]:
                 best = (rank, d["udid"])
 if best is None:
     sys.exit("no Apple Watch simulator is installed")
 print(best[1])
-'
+' "${1:-large}"
 }
 
 core() {
@@ -82,8 +86,25 @@ build_device() {
     CODE_SIGNING_ALLOWED=NO
 }
 
+# Launches the watch app with the given arguments and saves what is on screen.
+watch_shot() {
+  local id=$1 file=$2 wait=$3
+  shift 3
+  xcrun simctl terminate "$id" com.bluelytics.mobile.watchkitapp 2>/dev/null || true
+  xcrun simctl launch "$id" com.bluelytics.mobile.watchkitapp "$@"
+  sleep "$wait"
+  xcrun simctl io "$id" screenshot "$file"
+}
+
+watch_boot() {
+  local id=$1 app=$2
+  xcrun simctl boot "$id" 2>/dev/null || true
+  xcrun simctl bootstatus "$id" -b
+  xcrun simctl install "$id" "$app"
+}
+
 watch_app() {
-  local id app out
+  local id small app out lang
   id=$(watch_simulator)
   out="$SHOTS/watch"
   mkdir -p "$out"
@@ -93,17 +114,22 @@ watch_app() {
     -derivedDataPath "$DERIVED" \
     CODE_SIGNING_ALLOWED=NO
   app="$DERIVED/Build/Products/Debug-watchsimulator/BluelyticsWatch.app"
-  xcrun simctl boot "$id" 2>/dev/null || true
-  xcrun simctl bootstatus "$id" -b
-  xcrun simctl status_bar "$id" override --time 9:41 2>/dev/null || true
-  xcrun simctl install "$id" "$app"
+  watch_boot "$id" "$app"
   # The app reads the live API: the screenshots show the day's rates.
   for lang in es en; do
-    xcrun simctl terminate "$id" com.bluelytics.mobile.watchkitapp 2>/dev/null || true
-    xcrun simctl launch "$id" com.bluelytics.mobile.watchkitapp -AppleLanguages "($lang)" -AppleLocale "$lang"
-    sleep 12
-    xcrun simctl io "$id" screenshot "$out/$lang-blue.png"
+    set -- -AppleLanguages "($lang)" -AppleLocale "$lang"
+    watch_shot "$id" "$out/$lang-1-blue.png" 12 "$@"
+    watch_shot "$id" "$out/$lang-2-oficial-buy.png" 7 "$@" -startPage oficial -side buy
+    watch_shot "$id" "$out/$lang-3-euro-average.png" 7 "$@" -startPage blueEuro -side average
+    watch_shot "$id" "$out/$lang-4-converter.png" 7 "$@" -startPage converter
   done
+  # The fullest pages once more on the smallest watch, where they must still fit.
+  small=$(watch_simulator small)
+  if [ "$small" != "$id" ]; then
+    watch_boot "$small" "$app"
+    watch_shot "$small" "$out/small-es-1-blue.png" 12 -AppleLanguages "(es)" -AppleLocale es
+    watch_shot "$small" "$out/small-es-4-converter.png" 7 -AppleLanguages "(es)" -AppleLocale es -startPage converter
+  fi
   echo "watch screenshots: $out"
 }
 

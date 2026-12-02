@@ -32,6 +32,18 @@ final class GlanceTests: XCTestCase {
         XCTAssertNotNil(latest.blue)
     }
 
+    func testTheOfficialDollarHasItsOwnDaysAndEverySide() throws {
+        let glance = try Glance.of(latest: fixture("latest"), recent: fixture("recent"), sparkDays: 10)
+        let latest = Latest.from(json(fixture("latest")))
+        XCTAssertEqual(glance.oficialDays.count, 10)
+        XCTAssertEqual(glance.oficialDays.last, latest.oficial)
+        XCTAssertEqual(glance.spark(.oficial, .sell).last, latest.oficial?.sell)
+        XCTAssertEqual(glance.spark(.blue, .buy), glance.blueDays.map(\.buy))
+        XCTAssertEqual(glance.spark(.blue, .average).last, latest.blue?.average)
+        XCTAssertEqual(glance.spark, glance.spark(.blue, .sell))
+        XCTAssertTrue(glance.spark(.blueEuro, .sell).isEmpty)
+    }
+
     func testFetchesBothFeeds() async throws {
         let client = FixtureClient()
         let glance = try await BluelyticsAPI(client: client).glance()
@@ -52,5 +64,9 @@ final class GlanceTests: XCTestCase {
         XCTAssertEqual(sample.snapshot.blueMove?.delta, 1_000)
         XCTAssertNotNil(sample.snapshot.gap)
         XCTAssertGreaterThan(sample.spark.count, 2)
+        XCTAssertEqual(sample.spark.last, 171_000)
+        XCTAssertEqual(sample.snapshot.move(.blue, .sell), sample.snapshot.blueMove)
+        XCTAssertEqual(sample.snapshot.move(.oficial, .sell), sample.snapshot.oficialMove)
+        XCTAssertEqual(sample.spark(.oficial, .sell).last, 163_000)
     }
 }

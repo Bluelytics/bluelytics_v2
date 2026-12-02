@@ -31,6 +31,32 @@ public struct Strings: Sendable {
     public var oficialShort: String { pick("Oficial", "Official") }
     public var euroBlue: String { pick("Euro blue", "Blue euro") }
     public var euroOficial: String { pick("Euro oficial", "Official euro") }
+    public func rateName(_ rate: Rate) -> String {
+        switch rate {
+        case .blue: return blue
+        case .oficial: return oficial
+        case .blueEuro: return euroBlue
+        case .oficialEuro: return euroOficial
+        }
+    }
+    /// For the rate selector, where four must fit in a row: `Blue`, `Oficial`, `€ blue`, `€ oficial`.
+    public func rateShort(_ rate: Rate) -> String {
+        switch rate {
+        case .blue: return blueShort
+        case .oficial: return oficialShort
+        case .blueEuro: return "€ \(blueShort)"
+        case .oficialEuro: return "€ \(oficialShort)"
+        }
+    }
+    public func sideName(_ side: Side) -> String {
+        switch side {
+        case .sell: return sell
+        case .buy: return buy
+        case .average: return average
+        }
+    }
+    public var rateChoice: String { pick("Cotización", "Rate") }
+    public var sideChoice: String { pick("Precio", "Price") }
     public var gap: String { pick("Brecha", "Gap") }
     public var gapLong: String { pick("Brecha cambiaria", "Exchange gap") }
     public var gapFoot: String { pick("blue sobre oficial, venta", "blue over official, sell") }
@@ -40,7 +66,8 @@ public struct Strings: Sendable {
     public var noData: String { pick("Sin datos por ahora.", "No data yet.") }
 
     // Today
-    public var todayTitle: String { pick("Dólar blue hoy", "Blue dollar today") }
+    public var todayTitle: String { todayTitle(.blue) }
+    public func todayTitle(_ rate: Rate) -> String { pick("\(rateName(rate)) hoy", "\(rateName(rate)) today") }
     public var allRates: String { pick("Todas las cotizaciones", "All rates") }
     public var lastMonth: String { pick("Blue y oficial, últimas semanas", "Blue and official, last weeks") }
     public var otherRates: String { pick("Otros tipos de dólar", "Other dollar rates") }

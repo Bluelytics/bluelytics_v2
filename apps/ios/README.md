@@ -85,7 +85,9 @@ BluelyticsCore/          Swift package, Foundation only (builds on Linux)
   Sources/…/Format.swift   numbers and dates, a port of apps/web/src/lib/format.ts
   Models, Calc, Series     the feeds' types, the calculator, ranges, summaries and the chart's scales
   API, Cache, Store        the feeds, the disk cache and the store the screens read
-  Settings, Alerts         the language and the alerts switch
+  Rates                    the rates with a quote and the three prices of one (sell, buy, average)
+  Glance                   what the watch app and the widgets show, from two small feeds
+  Settings, Alerts         the language, the price shown large on Today, the alerts switch
   PushRegistrar            registers the APNs token with the website; reads the APNs environment
   Strings.swift            every string, in Spanish and English
   Tests/                   ports of the Flutter domain, data and alerts tests, with their fixtures
@@ -98,7 +100,9 @@ Bluelytics/
 Shared/GlanceKit.swift   used by the watch app and both widget extensions: loading with a last-good
                          fallback, the refresh schedule, the palette, the sparkline
 Watch/                   the Apple Watch app (target BluelyticsWatch, com.bluelytics.mobile.watchkitapp):
-                         blue, official and euro, one page each; it fetches on its own
+                         one page per rate; a tap or a sideways swipe changes the price shown
+                         large (sell, buy, average); a converter driven by the Digital Crown; it
+                         fetches on its own
 Widgets/                 the blue-rate widget, built twice: BluelyticsWidgets (iPhone home and lock
                          screen) and BluelyticsWatchWidgets (watch complications, Smart Stack)
 Support/                 Info.plist, the widgets' Info.plist and the entitlements
