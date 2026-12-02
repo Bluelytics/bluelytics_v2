@@ -36,13 +36,15 @@ struct AppShell: View {
     @State private var historyMode: ChartMode
     private let historyRange: RangePreset
     private let startOnPicker: Bool
+    private let todayRate: Rate
 
     /// How often the live quotes are asked for while the app is on screen.
     static let pollEvery: TimeInterval = 60
     private let poll = Timer.publish(every: AppShell.pollEvery, on: .main, in: .common).autoconnect()
 
     /// The arguments are for the screenshot tests; the app starts on Today.
-    init(tab: AppTab = .today, historyMode: ChartMode = .rates, historyRange: RangePreset = .y1, startOnPicker: Bool = false) {
+    init(tab: AppTab = .today, historyMode: ChartMode = .rates, historyRange: RangePreset = .y1, startOnPicker: Bool = false, todayRate: Rate = .blue) {
+        self.todayRate = todayRate
         _tab = State(initialValue: tab)
         _historyMode = State(initialValue: historyMode)
         self.historyRange = historyRange
@@ -58,7 +60,7 @@ struct AppShell: View {
                     Masthead(strings: strings, toggle: { model.settings.toggleLocale() })
                     TabView(selection: $tab) {
                         page(.today, strings.tabToday, .today) {
-                            TodayScreen(onOpenHistory: { mode in
+                            TodayScreen(initialRate: todayRate, onOpenHistory: { mode in
                                 historyMode = mode
                                 tab = .history
                             })

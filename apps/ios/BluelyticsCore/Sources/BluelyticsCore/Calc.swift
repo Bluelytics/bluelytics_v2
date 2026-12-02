@@ -97,3 +97,22 @@ public func toPesosHundredths(_ amount: Double, _ rateHundredths: Double) -> Int
 public func toForeignHundredths(_ pesos: Double, _ rateHundredths: Double) -> Int {
     rateHundredths > 0 ? Int((pesos * 10000 / rateHundredths).rounded()) : 0
 }
+
+/// The dollar amounts the watch's converter steps through as the Digital Crown turns: by 1 up to
+/// 20, by 5 up to 100, by 50 up to 1,000, by 500 up to 10,000 and by 5,000 up to 100,000.
+public let converterAmounts: [Int] = {
+    var amounts = Array(1...20)
+    for (step, limit) in [(5, 100), (50, 1_000), (500, 10_000), (5_000, 100_000)] {
+        while let last = amounts.last, last < limit { amounts.append(last + step) }
+    }
+    return amounts
+}()
+
+/// Where the converter starts: 100 dollars.
+public let converterStart = converterAmounts.firstIndex(of: 100) ?? 0
+
+/// The amount at a crown position, which is clamped to the list.
+public func converterAmount(at position: Double) -> Int {
+    let index = position.isFinite ? Int(position.rounded()) : converterStart
+    return converterAmounts[min(max(index, 0), converterAmounts.count - 1)]
+}

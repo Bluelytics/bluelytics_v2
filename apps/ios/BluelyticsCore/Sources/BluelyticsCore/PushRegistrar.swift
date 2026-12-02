@@ -106,7 +106,7 @@ public final class PushRegistrar: Sendable {
                 headers: [
                     "content-type": "application/json",
                     "accept": "application/json",
-                    "user-agent": "Bluelytics-App/\(appVersion) (iOS)",
+                    "user-agent": userAgent,
                 ],
                 body: body,
                 timeout: timeout
