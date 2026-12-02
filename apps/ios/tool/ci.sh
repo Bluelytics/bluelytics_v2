@@ -88,12 +88,17 @@ build_device() {
 
 # Launches the watch app with the given arguments and saves what is on screen.
 watch_shot() {
-  local id=$1 file=$2 wait=$3
+  local id=$1 file=$2 wait=$3 pid
   shift 3
   xcrun simctl terminate "$id" com.bluelytics.mobile.watchkitapp 2>/dev/null || true
-  xcrun simctl launch "$id" com.bluelytics.mobile.watchkitapp "$@"
+  # Prints `com.bluelytics.mobile.watchkitapp: <pid>`; a simulator's processes are the Mac's.
+  pid=$(xcrun simctl launch "$id" com.bluelytics.mobile.watchkitapp "$@" | awk '{ print $NF }')
   sleep "$wait"
   xcrun simctl io "$id" screenshot "$file"
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo "error: the watch app (pid $pid) was not running when $file was taken" >&2
+    WATCH_DIED=1
+  fi
 }
 
 watch_boot() {
@@ -121,16 +126,28 @@ watch_app() {
     watch_shot "$id" "$out/$lang-1-blue.png" 12 "$@"
     watch_shot "$id" "$out/$lang-2-oficial-buy.png" 7 "$@" -startPage oficial -side buy
     watch_shot "$id" "$out/$lang-3-euro-average.png" 7 "$@" -startPage blueEuro -side average
-    watch_shot "$id" "$out/$lang-4-converter.png" 7 "$@" -startPage converter
+    watch_shot "$id" "$out/$lang-4-converter.png" 10 "$@" -startPage converter
   done
   # The fullest pages once more on the smallest watch, where they must still fit.
   small=$(watch_simulator small)
   if [ "$small" != "$id" ]; then
     watch_boot "$small" "$app"
     watch_shot "$small" "$out/small-es-1-blue.png" 12 -AppleLanguages "(es)" -AppleLocale es
-    watch_shot "$small" "$out/small-es-4-converter.png" 7 -AppleLanguages "(es)" -AppleLocale es -startPage converter
+    watch_shot "$small" "$out/small-es-4-converter.png" 10 -AppleLanguages "(es)" -AppleLocale es -startPage converter
   fi
   echo "watch screenshots: $out"
+  # A crash on any page fails the step, with the reports in the log.
+  local report found=0
+  for report in "$HOME"/Library/Logs/DiagnosticReports/BluelyticsWatch*; do
+    [ -e "$report" ] || continue
+    found=1
+    echo "== $report"
+    head -120 "$report"
+  done
+  if [ "$found" = 1 ] || [ "${WATCH_DIED:-0}" = 1 ]; then
+    echo "error: the watch app crashed or quit during the screenshots" >&2
+    return 1
+  fi
 }
 
 case "${1:-all}" in

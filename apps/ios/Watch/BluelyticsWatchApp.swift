@@ -60,7 +60,7 @@ struct WatchRoot: View {
                 Button(glanceLocale == .es ? "Reintentar" : "Retry") { Task { await model.refresh() } }
             }
         } else {
-            ProgressView()
+            ProgressView { Text(verbatim: Strings.of(glanceLocale).loading) }
         }
     }
 }
@@ -73,7 +73,7 @@ private struct Pages: View {
     let glance: Glance
     let stale: Bool
     @State private var page: Rate = startPage.flatMap(Rate.init(rawValue:)) ?? .blue
-    @State private var converting = startPage == "converter"
+    @State private var converting = false
     /// The price shown large, remembered.
     @AppStorage("side") private var sideName = Side.sell.rawValue
 
@@ -92,6 +92,12 @@ private struct Pages: View {
                 if let blue = glance.latest.blue {
                     ConverterView(blue: blue, oficial: glance.latest.oficial)
                 }
+            }
+            .task {
+                // For the screenshots: opened as a tap on the button does, once the pages are up.
+                guard startPage == "converter" else { return }
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                converting = true
             }
         }
     }
@@ -113,7 +119,7 @@ private struct QuotePage: View {
     var body: some View {
         let move = glance.snapshot.move(rate, side)
         let spark = glance.spark(rate, side)
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Text(verbatim: strings.sideName(side).uppercased())
                     .font(.system(size: 11, weight: .semibold))
@@ -130,7 +136,7 @@ private struct QuotePage: View {
             }
             if let quote = glance.latest.quote(rate) {
                 Text(verbatim: formatPesos(quote.value(side), locale))
-                    .font(.system(size: 34, weight: .bold).monospacedDigit())
+                    .font(.system(size: 30, weight: .bold).monospacedDigit())
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 if let move {
@@ -159,6 +165,7 @@ private struct QuotePage: View {
                     .minimumScaleFactor(0.7)
             }
         }
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .onTapGesture { change(side.next) }
@@ -252,6 +259,7 @@ private struct ConverterView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .navigationTitle(strings.calcTitle)
         .onAppear { focused = true }

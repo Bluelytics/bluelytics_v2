@@ -222,7 +222,7 @@ private struct Hero: View {
             .overlay {
                 TabView(selection: $rate) {
                     ForEach(rates, id: \.self) { value in
-                        page(value, figureSize)
+                        page(value, figureSize, fill: true)
                             .frame(maxHeight: .infinity, alignment: .top)
                             .tag(value)
                     }
@@ -264,8 +264,8 @@ private struct Hero: View {
         .overlay(RoundedRectangle(cornerRadius: Bl.radius).strokeBorder(Bl.line, lineWidth: 1))
     }
 
-    private func page(_ rate: Rate, _ figureSize: CGFloat) -> some View {
-        HeroPage(strings: strings, rate: rate, snapshot: snapshot, offline: offline, side: side, onSide: onSide, figureSize: figureSize)
+    private func page(_ rate: Rate, _ figureSize: CGFloat, fill: Bool = false) -> some View {
+        HeroPage(strings: strings, rate: rate, snapshot: snapshot, offline: offline, side: side, onSide: onSide, figureSize: figureSize, fill: fill)
     }
 }
 
@@ -279,6 +279,9 @@ private struct HeroPage: View {
     let side: Side
     let onSide: (Side) -> Void
     let figureSize: CGFloat
+    /// In the pager: take the page's whole height, so the ledger sits at the same place on every
+    /// page (the euros have no move above it).
+    var fill = false
 
     var body: some View {
         let locale = strings.locale
@@ -305,7 +308,11 @@ private struct HeroPage: View {
                         }
                     }
                 }
-                Spacer().frame(height: 22)
+                if fill {
+                    Spacer(minLength: 22)
+                } else {
+                    Spacer().frame(height: 22)
+                }
                 Ledger(entries: Side.allCases.filter { $0 != side }.map { other in
                     (strings.sideName(other), other == .average ? formatPesosCents(quote.average, locale) : formatPesos(quote.value(other), locale))
                 })
