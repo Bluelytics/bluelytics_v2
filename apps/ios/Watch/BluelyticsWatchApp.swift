@@ -6,6 +6,10 @@ import BluelyticsCore
 import SwiftUI
 import WatchKit
 import WidgetKit
+import os
+
+/// A few lines in the system log (launch, data, pages), which tool/ci.sh prints with the screenshots.
+private let log = Logger(subsystem: "com.bluelytics.mobile.watch", category: "app")
 
 @main
 struct BluelyticsWatchApp: App {
@@ -38,10 +42,12 @@ final class WatchModel: ObservableObject {
             glance = loaded.glance
             stale = loaded.stale
             failed = false
+            log.notice("rates loaded, stale \(loaded.stale, privacy: .public)")
             // The complications read the same feeds: let them catch up now.
             WidgetCenter.shared.reloadAllTimelines()
         } else {
             failed = glance == nil
+            log.notice("rates did not load")
         }
         loading = false
     }
@@ -69,36 +75,36 @@ struct WatchRoot: View {
 /// on the converter, and `-side buy` sets the price. Launch arguments are read as defaults.
 private let startPage = UserDefaults.standard.string(forKey: "startPage")
 
+/// What the pages can push.
+private enum Route: Hashable {
+    case converter
+}
+
 private struct Pages: View {
     let glance: Glance
     let stale: Bool
     @State private var page: Rate = startPage.flatMap(Rate.init(rawValue:)) ?? .blue
-    @State private var converting = false
+    @State private var path: [Route] = startPage == "converter" ? [.converter] : []
     /// The price shown large, remembered.
     @AppStorage("side") private var sideName = Side.sell.rawValue
 
     var body: some View {
         let side = Side(rawValue: sideName) ?? .sell
-        NavigationStack {
+        NavigationStack(path: $path) {
             TabView(selection: $page) {
                 ForEach(glance.latest.rates, id: \.self) { rate in
                     QuotePage(rate: rate, glance: glance, stale: stale, side: side,
-                              onSide: { sideName = $0.rawValue }, onConvert: { converting = true })
+                              onSide: { sideName = $0.rawValue }, onConvert: { if path.isEmpty { path.append(.converter) } })
                         .tag(rate)
                 }
             }
             .tabViewStyle(.verticalPage)
-            .navigationDestination(isPresented: $converting) {
+            .navigationDestination(for: Route.self) { _ in
                 if let blue = glance.latest.blue {
                     ConverterView(blue: blue, oficial: glance.latest.oficial)
                 }
             }
-            .task {
-                // For the screenshots: opened as a tap on the button does, once the pages are up.
-                guard startPage == "converter" else { return }
-                try? await Task.sleep(nanoseconds: 700_000_000)
-                converting = true
-            }
+            .onAppear { log.notice("pages on screen, start page \(startPage ?? "-", privacy: .public)") }
         }
     }
 }
@@ -139,6 +145,8 @@ private struct QuotePage: View {
                     .font(.system(size: 30, weight: .bold).monospacedDigit())
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
+                    // The trend line gives way before the price shrinks.
+                    .layoutPriority(1)
                 if let move {
                     Text(verbatim: "\(moveText(move, locale))  \(formatSignedAmount(move.delta, locale))")
                         .font(.system(size: 13, weight: .semibold).monospacedDigit())
@@ -262,7 +270,10 @@ private struct ConverterView: View {
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .navigationTitle(strings.calcTitle)
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            log.notice("converter on screen")
+        }
     }
 
     private func row(_ label: String, _ pesos: Int) -> some View {

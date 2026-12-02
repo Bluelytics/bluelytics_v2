@@ -91,10 +91,14 @@ watch_shot() {
   local id=$1 file=$2 wait=$3 pid
   shift 3
   xcrun simctl terminate "$id" com.bluelytics.mobile.watchkitapp 2>/dev/null || true
+  sleep 1
   # Prints `com.bluelytics.mobile.watchkitapp: <pid>`; a simulator's processes are the Mac's.
   pid=$(xcrun simctl launch "$id" com.bluelytics.mobile.watchkitapp "$@" | awk '{ print $NF }')
   sleep "$wait"
   xcrun simctl io "$id" screenshot "$file"
+  # What the app logged in this launch (see `log` in Watch/BluelyticsWatchApp.swift).
+  xcrun simctl spawn "$id" log show --last "$((wait + 2))s" --style compact \
+    --predicate 'subsystem == "com.bluelytics.mobile.watch"' 2>/dev/null | tail -6 || true
   if ! kill -0 "$pid" 2>/dev/null; then
     echo "error: the watch app (pid $pid) was not running when $file was taken" >&2
     WATCH_DIED=1
