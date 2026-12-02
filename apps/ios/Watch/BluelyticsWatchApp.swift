@@ -35,13 +35,19 @@ final class WatchModel: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var failed = false
 
-    func refresh() async {
+    private var loadedAt: Date?
+
+    /// Asked for at launch and every time the app comes to the front, which at launch is twice in
+    /// a moment: a load that just succeeded is not repeated unless `force`.
+    func refresh(force: Bool = false) async {
         guard !loading else { return }
+        if !force, let loadedAt, Date().timeIntervalSince(loadedAt) < 30 { return }
         loading = true
         if let loaded = await GlanceLoader.load() {
             glance = loaded.glance
             stale = loaded.stale
             failed = false
+            loadedAt = loaded.stale ? nil : Date()
             log.notice("rates loaded, stale \(loaded.stale, privacy: .public)")
             // The complications read the same feeds: let them catch up now.
             WidgetCenter.shared.reloadAllTimelines()
@@ -63,7 +69,7 @@ struct WatchRoot: View {
             VStack(spacing: 10) {
                 Text(verbatim: glanceLocale == .es ? "Sin conexión" : "No connection")
                     .font(.headline)
-                Button(glanceLocale == .es ? "Reintentar" : "Retry") { Task { await model.refresh() } }
+                Button(glanceLocale == .es ? "Reintentar" : "Retry") { Task { await model.refresh(force: true) } }
             }
         } else {
             ProgressView { Text(verbatim: Strings.of(glanceLocale).loading) }
@@ -270,6 +276,7 @@ private struct ConverterView: View {
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .navigationTitle(strings.calcTitle)
+        .containerBackground(GlanceColor.background.gradient, for: .navigation)
         .onAppear {
             focused = true
             log.notice("converter on screen")
