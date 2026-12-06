@@ -1,12 +1,19 @@
-// Today: the tape, the blue dollar hero, the other rates and a quick dollars-to-pesos table.
+// Today: the tape, the hero (one page per rate: swipe it or use the selector above it; the price
+// shown large is sell, buy or the average), the other rates and a quick dollars-to-pesos table.
 import BluelyticsCore
 import SwiftUI
 
 struct TodayScreen: View {
     /// Opens the History tab in the given mode (from the official and gap tiles).
     let onOpenHistory: (ChartMode) -> Void
+    /// The rate on the hero.
+    @State private var rate: Rate
 
-    init(onOpenHistory: @escaping (ChartMode) -> Void) { self.onOpenHistory = onOpenHistory }
+    /// `initialRate` is for the screenshot tests; the app starts on the blue dollar.
+    init(initialRate: Rate = .blue, onOpenHistory: @escaping (ChartMode) -> Void) {
+        _rate = State(initialValue: initialRate)
+        self.onOpenHistory = onOpenHistory
+    }
 
     @EnvironmentObject private var model: AppModel
 
@@ -23,6 +30,9 @@ struct TodayScreen: View {
                         offline: store.offline,
                         strings: model.strings,
                         width: min(proxy.size.width, Bl.maxWidth),
+                        rate: $rate,
+                        side: model.settings.side,
+                        onSide: { model.settings.setSide($0) },
                         onOpenHistory: onOpenHistory
                     )
                     // Never wider than the screen, whatever a child asks for.
@@ -79,6 +89,9 @@ private struct TodayContent: View {
     let offline: Bool
     let strings: Strings
     let width: CGFloat
+    @Binding var rate: Rate
+    let side: Side
+    let onSide: (Side) -> Void
     let onOpenHistory: (ChartMode) -> Void
 
     private var locale: AppLocale { strings.locale }
@@ -131,8 +144,26 @@ private struct TodayContent: View {
         VStack(alignment: .leading, spacing: 0) {
             TickerTape(items: tape, accessibilityName: strings.allRates)
             Spacer().frame(height: 20)
+            let rates = snapshot.latest.rates
+            // A rate that lost its quote in a refresh falls back to the blue.
+            let shown = Binding<Rate>(get: { rates.contains(rate) ? rate : .blue }, set: { rate = $0 })
+            if rates.count > 1 {
+                ContentWidth {
+                    Segmented(
+                        values: rates,
+                        selected: shown.wrappedValue,
+                        label: { strings.rateShort($0) },
+                        onChange: { value in withAnimation(easeOut(0.35)) { rate = value } },
+                        accessibilityName: strings.rateChoice
+                    )
+                }
+                Spacer().frame(height: 12)
+            }
             ContentWidth {
-                Hero(strings: strings, blue: blue, snapshot: snapshot, offline: offline, chartDays: rangeOf(recent, .m1), width: width)
+                Hero(
+                    strings: strings, snapshot: snapshot, offline: offline, chartDays: rangeOf(recent, .m1), width: width,
+                    rates: rates, rate: shown, side: side, onSide: onSide
+                )
             }
             let tiles = self.tiles
             if !tiles.isEmpty {
@@ -163,50 +194,42 @@ private struct TodayContent: View {
     }
 }
 
-/// The page's main quote in the social cards' language: the blade sweeps behind a very large sell
-/// price, the move sits in a diagonal-cut slab, buy and average follow on a ruled ledger.
+/// The page's main quote in the social cards' language: the blade sweeps behind a very large
+/// price, the move sits in a diagonal-cut slab, the other two prices follow on a ruled ledger.
+/// One page per rate, swiped sideways; the chart under them is the dollars' and stays put.
 private struct Hero: View {
     let strings: Strings
-    let blue: Quote
     let snapshot: Snapshot
     let offline: Bool
     let chartDays: [DayRates]
     let width: CGFloat
+    let rates: [Rate]
+    @Binding var rate: Rate
+    let side: Side
+    let onSide: (Side) -> Void
 
     var body: some View {
         let locale = strings.locale
         // The site's `clamp(4.6rem, 2.2rem + 12vw, 10.5rem)`.
         let figureSize = min(max(35.2 + 0.12 * width, 73.6), 132)
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
-                styled(strings.todayTitle, sans(19, weight: 700, color: Bl.soft, tracking: -0.02, height: 1.15))
-                    .accessibilityAddTraits(.isHeader)
-                if let updatedAt = snapshot.latest.updatedAt {
-                    Stamp(strings: strings, updatedAt: updatedAt, offline: offline)
-                }
+            // A paged TabView has no height of its own: every page, laid out unseen, gives it the
+            // height of the tallest.
+            ZStack(alignment: .topLeading) {
+                ForEach(rates, id: \.self) { page($0, figureSize).hidden() }
             }
-            .rise()
-            Spacer().frame(height: 22)
-            VStack(alignment: .leading, spacing: 0) {
-                styled(strings.sell.uppercased(), BlType.label())
-                Spacer().frame(height: 6)
-                BigPrice(price: formatAmount(blue.sell, locale), size: figureSize)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: "\(strings.sell) \(formatPesos(blue.sell, locale))"))
-                if let move = snapshot.blueMove {
-                    Spacer().frame(height: 16)
-                    FlowRow(spacing: 14, lineSpacing: 8) {
-                        MoveSlab(move: move, locale: locale)
-                        if let previous = snapshot.previousDay {
-                            styled(strings.vsPrevious(formatDay(previous, locale, short: true)), BlType.note())
-                        }
+            .accessibilityHidden(true)
+            .overlay {
+                TabView(selection: $rate) {
+                    ForEach(rates, id: \.self) { value in
+                        page(value, figureSize, fill: true)
+                            .frame(maxHeight: .infinity, alignment: .top)
+                            .tag(value)
                     }
                 }
+                .tabViewStyle(.page(indexDisplayMode: .never))
             }
-            .rise(delay: 0.08)
-            Spacer().frame(height: 22)
-            Ledger(entries: [(strings.buy, formatPesos(blue.buy, locale)), (strings.average, formatPesosCents(blue.average, locale))])
-                .rise(delay: 0.16)
+            .rise()
             if chartDays.count > 1 {
                 Spacer().frame(height: 22)
                 RateChart(
@@ -221,10 +244,11 @@ private struct Hero: View {
                 .padding(EdgeInsets(top: 14, leading: 14, bottom: 0, trailing: 14))
                 .background(Bl.ink.opacity(0.78))
                 .overlay(Rectangle().strokeBorder(Bl.line, lineWidth: 1))
-                .rise(delay: 0.24)
+                .padding(.horizontal, 20)
+                .rise(delay: 0.16)
             }
         }
-        .padding(EdgeInsets(top: 22, leading: 20, bottom: 20, trailing: 20))
+        .padding(EdgeInsets(top: 22, leading: 0, bottom: 20, trailing: 0))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             ZStack {
@@ -233,11 +257,97 @@ private struct Hero: View {
                     startPoint: UnitPoint(x: 0.2, y: 0),
                     endPoint: UnitPoint(x: 0.8, y: 1)
                 )
-                BladeView(direction: snapshot.blueMove?.direction ?? .flat)
+                BladeView(direction: snapshot.move(rate, side)?.direction ?? .flat)
             }
         )
         .clipShape(RoundedRectangle(cornerRadius: Bl.radius))
         .overlay(RoundedRectangle(cornerRadius: Bl.radius).strokeBorder(Bl.line, lineWidth: 1))
+    }
+
+    private func page(_ rate: Rate, _ figureSize: CGFloat, fill: Bool = false) -> some View {
+        HeroPage(strings: strings, rate: rate, snapshot: snapshot, offline: offline, side: side, onSide: onSide, figureSize: figureSize, fill: fill)
+    }
+}
+
+/// One rate on the hero: its name, when it was updated, the chosen price very large, its move
+/// against the previous close (the dollars only) and the other two prices.
+private struct HeroPage: View {
+    let strings: Strings
+    let rate: Rate
+    let snapshot: Snapshot
+    let offline: Bool
+    let side: Side
+    let onSide: (Side) -> Void
+    let figureSize: CGFloat
+    /// In the pager: take the page's whole height, so the ledger sits at the same place on every
+    /// page (the euros have no move above it).
+    var fill = false
+
+    var body: some View {
+        let locale = strings.locale
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                styled(strings.todayTitle(rate), sans(19, weight: 700, color: Bl.soft, tracking: -0.02, height: 1.15))
+                    .accessibilityAddTraits(.isHeader)
+                if let updatedAt = snapshot.latest.updatedAt {
+                    Stamp(strings: strings, updatedAt: updatedAt, offline: offline)
+                }
+            }
+            Spacer().frame(height: 14)
+            SideTabs(strings: strings, side: side, onChange: onSide)
+            if let quote = snapshot.latest.quote(rate) {
+                BigPrice(price: formatAmount(quote.value(side), locale), size: figureSize)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "\(strings.sideName(side)) \(formatPesos(quote.value(side), locale))"))
+                if let move = snapshot.move(rate, side) {
+                    Spacer().frame(height: 16)
+                    FlowRow(spacing: 14, lineSpacing: 8) {
+                        MoveSlab(move: move, locale: locale)
+                        if let previous = snapshot.previousDay {
+                            styled(strings.vsPrevious(formatDay(previous, locale, short: true)), BlType.note())
+                        }
+                    }
+                }
+                if fill {
+                    Spacer(minLength: 22)
+                } else {
+                    Spacer().frame(height: 22)
+                }
+                Ledger(entries: Side.allCases.filter { $0 != side }.map { other in
+                    (strings.sideName(other), other == .average ? formatPesosCents(quote.average, locale) : formatPesos(quote.value(other), locale))
+                })
+            }
+        }
+        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Sell, buy or average: which price the hero shows large. The choice is remembered.
+private struct SideTabs: View {
+    let strings: Strings
+    let side: Side
+    let onChange: (Side) -> Void
+
+    var body: some View {
+        HStack(spacing: 20) {
+            ForEach(Side.allCases, id: \.self) { value in
+                let active = value == side
+                Button {
+                    onChange(value)
+                } label: {
+                    styled(strings.sideName(value).uppercased(), BlType.label(active ? Bl.text : Bl.dim))
+                        .lineLimit(1)
+                        .padding(.bottom, 5)
+                        .overlay(alignment: .bottom) { (active ? Bl.brandInk : Color.clear).frame(height: 2) }
+                }
+                .buttonStyle(Quiet(minHeight: 36))
+                .accessibilityLabel(Text(verbatim: strings.sideName(value)))
+                .accessibilityAddTraits(active ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: strings.sideChoice))
     }
 }
 

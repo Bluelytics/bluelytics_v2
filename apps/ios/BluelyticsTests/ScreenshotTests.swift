@@ -1,4 +1,5 @@
-// Renders the eight views of the Flutter screenshot test, in both languages, to PNG files:
+// Renders the eight views of the Flutter screenshot test and two more of the Today hero (another
+// rate, another price), in both languages, to PNG files:
 //
 //   TEST_RUNNER_SNAPSHOT_DIR=$PWD/build/screenshots xcodebuild test ... (see tool/ci.sh)
 //
@@ -55,6 +56,9 @@ private struct Shot {
     var range: RangePreset = .y1
     var picker = false
     var scroll: CGFloat = 0
+    /// Today's hero: which rate and which price.
+    var rate: Rate = .blue
+    var side: Side = .sell
 }
 
 private let shots: [Shot] = [
@@ -66,6 +70,8 @@ private let shots: [Shot] = [
     Shot(name: "6-calculator", tab: .calculator),
     Shot(name: "7-currencies", tab: .calculator, picker: true),
     Shot(name: "8-alerts", tab: .alerts),
+    Shot(name: "9-today-oficial-buy", tab: .today, rate: .oficial, side: .buy),
+    Shot(name: "10-today-euro-average", tab: .today, rate: .blueEuro, side: .average),
 ]
 
 @MainActor
@@ -161,7 +167,8 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private func render(_ shot: Shot, _ model: AppModel) async throws -> Data {
-        let root = AppShell(tab: shot.tab, historyMode: shot.mode, historyRange: shot.range, startOnPicker: shot.picker)
+        model.settings.setSide(shot.side)
+        let root = AppShell(tab: shot.tab, historyMode: shot.mode, historyRange: shot.range, startOnPicker: shot.picker, todayRate: shot.rate)
             .environmentObject(model)
             .environment(\.motion, false)
         let scene = try await windowScene()

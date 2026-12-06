@@ -4,6 +4,7 @@ package com.bluelytics.mobileapp.data
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.bluelytics.mobileapp.domain.AppLocale
+import com.bluelytics.mobileapp.domain.Side
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,7 +62,19 @@ class Settings(val prefs: Prefs, deviceLocale: AppLocale) {
 
     fun toggleLocale() = setLocale(if (_locale.value == AppLocale.es) AppLocale.en else AppLocale.es)
 
+    private val _side = MutableStateFlow(prefs.getString(SIDE_KEY)?.let { saved -> Side.entries.firstOrNull { it.name == saved } } ?: Side.sell)
+
+    /** The price Today's main panel shows large: sell until another is chosen. */
+    val side: StateFlow<Side> = _side.asStateFlow()
+
+    fun setSide(value: Side) {
+        if (value == _side.value) return
+        _side.value = value
+        prefs.putString(SIDE_KEY, value.name)
+    }
+
     private companion object {
         const val LOCALE_KEY = "locale"
+        const val SIDE_KEY = "side"
     }
 }

@@ -28,6 +28,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.bluelytics.mobileapp.data.Feed
 import com.bluelytics.mobileapp.domain.AppLocale
 import com.bluelytics.mobileapp.domain.NBSP
+import com.bluelytics.mobileapp.domain.Side
 import com.bluelytics.mobileapp.push.AlertMessage
 import com.bluelytics.mobileapp.support.FakePush
 import com.bluelytics.mobileapp.support.fixtureNow
@@ -88,6 +89,23 @@ class AppTest {
         assertShown("DÓLAR MEP")
         scrollTo("Dólares a pesos")
         scrollTo("\$${NBSP}1.710.000")
+    }
+
+    @Test
+    fun `today - the hero shows any rate and any of its prices, and remembers the price`() {
+        val harness = rule.pumpApp()
+        rule.tap("Compra")
+        assertShown("Compra \$${NBSP}1.690", reason = "the buy price, large")
+        assertEquals(Side.buy, harness.settings.side.value)
+        assertEquals("buy", harness.settings.prefs.getString("side"))
+        rule.tap("Oficial")
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        assertShown("Dólar oficial hoy")
+        rule.tap("€ Blue")
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        assertShown("Euro blue hoy")
     }
 
     @Test

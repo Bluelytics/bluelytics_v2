@@ -49,5 +49,14 @@ jobs:
           path: apps/ios/build/screenshots
           if-no-files-found: warn
           retention-days: 14
-      - name: Device build (unsigned)
+      - name: Device build (unsigned, with the watch app and the widgets)
         run: tool/ci.sh build
+      - name: Watch app on a simulator
+        run: tool/ci.sh watch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch-screenshots
+          path: apps/ios/build/screenshots/watch
+          if-no-files-found: warn
+          retention-days: 14

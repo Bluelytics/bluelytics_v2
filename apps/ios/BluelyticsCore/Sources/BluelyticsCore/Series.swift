@@ -36,6 +36,34 @@ public struct Snapshot: Equatable, Sendable {
     public let blueMove: Move?
     public let oficialMove: Move?
     public let gap: Double?
+    /// The previous close itself, for the moves of the buy price and the average.
+    public let previousBlue: Quote?
+    public let previousOficial: Quote?
+
+    public init(latest: Latest, previousDay: String?, blueMove: Move?, oficialMove: Move?, gap: Double?,
+                previousBlue: Quote? = nil, previousOficial: Quote? = nil) {
+        self.latest = latest
+        self.previousDay = previousDay
+        self.blueMove = blueMove
+        self.oficialMove = oficialMove
+        self.gap = gap
+        self.previousBlue = previousBlue
+        self.previousOficial = previousOficial
+    }
+
+    /// The previous close of a rate; the euros have none.
+    public func previous(_ rate: Rate) -> Quote? {
+        switch rate {
+        case .blue: return previousBlue
+        case .oficial: return previousOficial
+        case .blueEuro, .oficialEuro: return nil
+        }
+    }
+
+    /// The move of one price of a rate against its previous close (`move(.blue, .sell)` is `blueMove`).
+    public func move(_ rate: Rate, _ side: Side) -> Move? {
+        Move.between(latest.quote(rate)?.value(side), previous(rate)?.value(side))
+    }
 
     /// `days` is oldest first. The previous close is the last day with a blue quote before the
     /// Argentine day of `latest.updatedAt`.
@@ -50,7 +78,9 @@ public struct Snapshot: Equatable, Sendable {
             previousDay: previous?.day,
             blueMove: Move.between(latest.blue?.sell, previous?.blue?.sell),
             oficialMove: Move.between(latest.oficial?.sell, previous?.oficial?.sell),
-            gap: gapRatio(latest.blue?.sell, latest.oficial?.sell)
+            gap: gapRatio(latest.blue?.sell, latest.oficial?.sell),
+            previousBlue: previous?.blue,
+            previousOficial: previous?.oficial
         )
     }
 }

@@ -368,12 +368,15 @@ fun <T> Segmented(values: List<T>, selected: T, labelOf: (T) -> String, onChange
                     .pressable({ onChange(value) }, label = labelOf(value), selected = active, role = Role.Tab, minHeight = 40.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    labelOf(value).uppercase(),
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    maxLines = 1,
-                    style = mono(11.5f, weight = if (active) 600 else 500, color = if (active) Bl.text else Bl.dim, tracking = 0.1f, height = 1f),
-                )
+                // Shrinks rather than wrapping (four rates in a row on a narrow phone).
+                ScaleDown(Modifier.padding(horizontal = 6.dp)) {
+                    Text(
+                        labelOf(value).uppercase(),
+                        maxLines = 1,
+                        softWrap = false,
+                        style = mono(11.5f, weight = if (active) 600 else 500, color = if (active) Bl.text else Bl.dim, tracking = 0.1f, height = 1f),
+                    )
+                }
             }
         }
     }

@@ -3,6 +3,8 @@
 package com.bluelytics.mobileapp.i18n
 
 import com.bluelytics.mobileapp.domain.AppLocale
+import com.bluelytics.mobileapp.domain.Rate
+import com.bluelytics.mobileapp.domain.Side
 
 class Strings private constructor(val locale: AppLocale) {
     private fun pick(spanish: String, english: String): String = if (locale == AppLocale.es) spanish else english
@@ -26,6 +28,28 @@ class Strings private constructor(val locale: AppLocale) {
     val oficialShort: String get() = pick("Oficial", "Official")
     val euroBlue: String get() = pick("Euro blue", "Blue euro")
     val euroOficial: String get() = pick("Euro oficial", "Official euro")
+    fun rateName(rate: Rate): String = when (rate) {
+        Rate.blue -> blue
+        Rate.oficial -> oficial
+        Rate.blueEuro -> euroBlue
+        Rate.oficialEuro -> euroOficial
+    }
+
+    /** For the rate selector, where four must fit in a row: `Blue`, `Oficial`, `€ Blue`, `€ Oficial`. */
+    fun rateShort(rate: Rate): String = when (rate) {
+        Rate.blue -> blueShort
+        Rate.oficial -> oficialShort
+        Rate.blueEuro -> "€ $blueShort"
+        Rate.oficialEuro -> "€ $oficialShort"
+    }
+
+    fun sideName(side: Side): String = when (side) {
+        Side.sell -> sell
+        Side.buy -> buy
+        Side.average -> average
+    }
+    val rateChoice: String get() = pick("Cotización", "Rate")
+    val sideChoice: String get() = pick("Precio", "Price")
     val gap: String get() = pick("Brecha", "Gap")
     val gapLong: String get() = pick("Brecha cambiaria", "Exchange gap")
     val gapFoot: String get() = pick("blue sobre oficial, venta", "blue over official, sell")
@@ -36,6 +60,7 @@ class Strings private constructor(val locale: AppLocale) {
 
     // Today
     val todayTitle: String get() = pick("Dólar blue hoy", "Blue dollar today")
+    fun todayTitle(rate: Rate): String = pick("${rateName(rate)} hoy", "${rateName(rate)} today")
     val allRates: String get() = pick("Todas las cotizaciones", "All rates")
     val lastMonth: String get() = pick("Blue y oficial, últimas semanas", "Blue and official, last weeks")
     val otherRates: String get() = pick("Otros tipos de dólar", "Other dollar rates")

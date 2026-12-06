@@ -10,7 +10,7 @@ final class AppConfigTests: XCTestCase {
         XCTAssertEqual(Bundle.main.bundleIdentifier, bundleId)
         // MARKETING_VERSION in the project and `appVersion` (sent in the user agent) move together.
         XCTAssertEqual(info["CFBundleShortVersionString"] as? String, appVersion)
-        XCTAssertEqual(info["CFBundleVersion"] as? String, "5000002")
+        XCTAssertEqual(info["CFBundleVersion"] as? String, "5000003")
         // Visible alerts need no background mode, and no Firebase is left.
         XCTAssertNil(info["UIBackgroundModes"])
         XCTAssertFalse(info.keys.contains { $0.hasPrefix("Firebase") })

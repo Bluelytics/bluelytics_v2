@@ -8,6 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		B10000000000000000000101 /* BluelyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000201 /* BluelyticsCore */; };
+		B10000000000000000000102 /* BluelyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000202 /* BluelyticsCore */; };
+		B10000000000000000000103 /* BluelyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000203 /* BluelyticsCore */; };
+		B10000000000000000000104 /* BluelyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000204 /* BluelyticsCore */; };
+		B10000000000000000000105 /* BluelyticsWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000506 /* BluelyticsWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B10000000000000000000106 /* BluelyticsWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B10000000000000000000507 /* BluelyticsWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B10000000000000000000107 /* BluelyticsWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B10000000000000000000508 /* BluelyticsWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,7 +24,64 @@
 			remoteGlobalIDString = B10000000000000000000401;
 			remoteInfo = Bluelytics;
 		};
+		B10000000000000000000302 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10000000000000000000403;
+			remoteInfo = BluelyticsWatch;
+		};
+		B10000000000000000000303 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10000000000000000000404;
+			remoteInfo = BluelyticsWidgets;
+		};
+		B10000000000000000000304 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10000000000000000000405;
+			remoteInfo = BluelyticsWatchWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B10000000000000000000E01 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B10000000000000000000105 /* BluelyticsWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000E02 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B10000000000000000000106 /* BluelyticsWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000E03 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B10000000000000000000107 /* BluelyticsWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B10000000000000000000501 /* Bluelytics.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bluelytics.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -26,6 +89,10 @@
 		B10000000000000000000503 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B10000000000000000000504 /* Bluelytics.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Bluelytics.entitlements; sourceTree = "<group>"; };
 		B10000000000000000000505 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		B10000000000000000000506 /* BluelyticsWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BluelyticsWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000507 /* BluelyticsWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BluelyticsWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000508 /* BluelyticsWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BluelyticsWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000509 /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -37,6 +104,21 @@
 		B10000000000000000000602 /* BluelyticsTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = BluelyticsTests;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000603 /* Watch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Watch;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000604 /* Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000605 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -57,6 +139,30 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000703 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000102 /* BluelyticsCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000704 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000103 /* BluelyticsCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000705 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000104 /* BluelyticsCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -66,6 +172,9 @@
 				B10000000000000000000505 /* README.md */,
 				B10000000000000000000601 /* Bluelytics */,
 				B10000000000000000000602 /* BluelyticsTests */,
+				B10000000000000000000605 /* Shared */,
+				B10000000000000000000603 /* Watch */,
+				B10000000000000000000604 /* Widgets */,
 				B10000000000000000000803 /* Support */,
 				B10000000000000000000802 /* Products */,
 			);
@@ -76,6 +185,9 @@
 			children = (
 				B10000000000000000000501 /* Bluelytics.app */,
 				B10000000000000000000502 /* BluelyticsTests.xctest */,
+				B10000000000000000000506 /* BluelyticsWatch.app */,
+				B10000000000000000000507 /* BluelyticsWidgets.appex */,
+				B10000000000000000000508 /* BluelyticsWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -85,6 +197,7 @@
 			children = (
 				B10000000000000000000503 /* Info.plist */,
 				B10000000000000000000504 /* Bluelytics.entitlements */,
+				B10000000000000000000509 /* Widgets-Info.plist */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -99,10 +212,14 @@
 				B10000000000000000000901 /* Sources */,
 				B10000000000000000000701 /* Frameworks */,
 				B10000000000000000000903 /* Resources */,
+				B10000000000000000000E01 /* Embed Watch Content */,
+				B10000000000000000000E02 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B10000000000000000000B02 /* PBXTargetDependency */,
+				B10000000000000000000B03 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B10000000000000000000601 /* Bluelytics */,
@@ -138,6 +255,80 @@
 			productReference = B10000000000000000000502 /* BluelyticsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		B10000000000000000000403 /* BluelyticsWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000A04 /* Build configuration list for PBXNativeTarget "BluelyticsWatch" */;
+			buildPhases = (
+				B10000000000000000000905 /* Sources */,
+				B10000000000000000000703 /* Frameworks */,
+				B10000000000000000000908 /* Resources */,
+				B10000000000000000000E03 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B10000000000000000000B04 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000603 /* Watch */,
+				B10000000000000000000605 /* Shared */,
+			);
+			name = BluelyticsWatch;
+			packageProductDependencies = (
+				B10000000000000000000202 /* BluelyticsCore */,
+			);
+			productName = BluelyticsWatch;
+			productReference = B10000000000000000000506 /* BluelyticsWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B10000000000000000000404 /* BluelyticsWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000A05 /* Build configuration list for PBXNativeTarget "BluelyticsWidgets" */;
+			buildPhases = (
+				B10000000000000000000906 /* Sources */,
+				B10000000000000000000704 /* Frameworks */,
+				B10000000000000000000909 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000604 /* Widgets */,
+				B10000000000000000000605 /* Shared */,
+			);
+			name = BluelyticsWidgets;
+			packageProductDependencies = (
+				B10000000000000000000203 /* BluelyticsCore */,
+			);
+			productName = BluelyticsWidgets;
+			productReference = B10000000000000000000507 /* BluelyticsWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B10000000000000000000405 /* BluelyticsWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000A06 /* Build configuration list for PBXNativeTarget "BluelyticsWatchWidgets" */;
+			buildPhases = (
+				B10000000000000000000907 /* Sources */,
+				B10000000000000000000705 /* Frameworks */,
+				B1000000000000000000090A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000604 /* Widgets */,
+				B10000000000000000000605 /* Shared */,
+			);
+			name = BluelyticsWatchWidgets;
+			packageProductDependencies = (
+				B10000000000000000000204 /* BluelyticsCore */,
+			);
+			productName = BluelyticsWatchWidgets;
+			productReference = B10000000000000000000508 /* BluelyticsWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -154,6 +345,15 @@
 					B10000000000000000000402 = {
 						CreatedOnToolsVersion = 26.0;
 						TestTargetID = B10000000000000000000401;
+					};
+					B10000000000000000000403 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					B10000000000000000000404 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					B10000000000000000000405 = {
+						CreatedOnToolsVersion = 26.0;
 					};
 				};
 			};
@@ -177,6 +377,9 @@
 			targets = (
 				B10000000000000000000401 /* Bluelytics */,
 				B10000000000000000000402 /* BluelyticsTests */,
+				B10000000000000000000403 /* BluelyticsWatch */,
+				B10000000000000000000404 /* BluelyticsWidgets */,
+				B10000000000000000000405 /* BluelyticsWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -190,6 +393,27 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B10000000000000000000904 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000908 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000909 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000000000000000000090A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -213,6 +437,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000905 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000906 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000907 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -220,6 +465,21 @@
 			isa = PBXTargetDependency;
 			target = B10000000000000000000401 /* Bluelytics */;
 			targetProxy = B10000000000000000000301 /* PBXContainerItemProxy */;
+		};
+		B10000000000000000000B02 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B10000000000000000000403 /* BluelyticsWatch */;
+			targetProxy = B10000000000000000000302 /* PBXContainerItemProxy */;
+		};
+		B10000000000000000000B03 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B10000000000000000000404 /* BluelyticsWidgets */;
+			targetProxy = B10000000000000000000303 /* PBXContainerItemProxy */;
+		};
+		B10000000000000000000B04 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B10000000000000000000405 /* BluelyticsWatchWidgets */;
+			targetProxy = B10000000000000000000304 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -295,7 +555,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Support/Bluelytics.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5000002;
+				CURRENT_PROJECT_VERSION = 5000003;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Support/Info.plist;
@@ -323,7 +583,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Support/Bluelytics.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5000002;
+				CURRENT_PROJECT_VERSION = 5000003;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Support/Info.plist;
@@ -377,6 +637,158 @@
 			};
 			name = Release;
 		};
+		B10000000000000000000D07 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5000003;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Bluelytics;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.bluelytics.mobile;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bluelytics.mobile.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		B10000000000000000000D08 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5000003;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Bluelytics;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.bluelytics.mobile;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bluelytics.mobile.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		B10000000000000000000D09 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5000003;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Support/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bluelytics.mobile.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B10000000000000000000D0A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5000003;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Support/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bluelytics.mobile.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B10000000000000000000D0B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5000003;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Support/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bluelytics.mobile.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		B10000000000000000000D0C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5000003;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Support/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bluelytics.mobile.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -407,6 +819,33 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B10000000000000000000A04 /* Build configuration list for PBXNativeTarget "BluelyticsWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000D07 /* Debug */,
+				B10000000000000000000D08 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10000000000000000000A05 /* Build configuration list for PBXNativeTarget "BluelyticsWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000D09 /* Debug */,
+				B10000000000000000000D0A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10000000000000000000A06 /* Build configuration list for PBXNativeTarget "BluelyticsWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000D0B /* Debug */,
+				B10000000000000000000D0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -418,6 +857,21 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		B10000000000000000000201 /* BluelyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000C01 /* XCLocalSwiftPackageReference "BluelyticsCore" */;
+			productName = BluelyticsCore;
+		};
+		B10000000000000000000202 /* BluelyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000C01 /* XCLocalSwiftPackageReference "BluelyticsCore" */;
+			productName = BluelyticsCore;
+		};
+		B10000000000000000000203 /* BluelyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000C01 /* XCLocalSwiftPackageReference "BluelyticsCore" */;
+			productName = BluelyticsCore;
+		};
+		B10000000000000000000204 /* BluelyticsCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B10000000000000000000C01 /* XCLocalSwiftPackageReference "BluelyticsCore" */;
 			productName = BluelyticsCore;

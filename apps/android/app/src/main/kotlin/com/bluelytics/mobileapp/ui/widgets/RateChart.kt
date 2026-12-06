@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -177,9 +178,12 @@ fun RateChart(
                         ) { change, _ -> scrubTo(change.position.x, widthPx) }
                     },
             ) {
+                // Room above the top grid line for its label, which sits over the line like the others.
+                val room = 20.dp.toPx()
                 val w = size.width
-                val h = size.height
+                val h = size.height - room
                 val px = 1.dp.toPx()
+                translate(top = room) {
                 for (tick in model.yTicks) {
                     val y = (tick.pos * h).roundToInt() + 0.5f
                     drawLine(Bl.line, Offset(0f, y), Offset(w, y), strokeWidth = px)
@@ -238,6 +242,7 @@ fun RateChart(
                         drawCircle(Bl.ink, radius = 5.5f * px, center = point)
                         drawCircle(lineColor(line.key), radius = 3.5f * px, center = point)
                     }
+                }
                 }
             }
         }
