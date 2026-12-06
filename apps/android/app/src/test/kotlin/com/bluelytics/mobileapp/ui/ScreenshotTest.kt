@@ -13,9 +13,11 @@ package com.bluelytics.mobileapp.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.bluelytics.mobileapp.domain.AppLocale
 import com.bluelytics.mobileapp.support.FakePush
@@ -99,5 +101,20 @@ class ScreenshotTest {
 
         rule.openTab(if (es) "Alertas" else "Alerts")
         shoot("$tag-8-alerts")
+
+        // The hero on another rate and price.
+        rule.openTab(if (es) "Hoy" else "Today")
+        // Back to the top without overscrolling (that would pull to refresh).
+        rule.onAllNodes(hasContentDescription(if (es) "Cotización" else "Rate")).onFirst().performScrollTo()
+        rule.waitForIdle()
+        rule.tap(if (es) "Oficial" else "Official")
+        rule.mainClock.advanceTimeBy(1000)
+        rule.tap(if (es) "Compra" else "Buy")
+        shoot("$tag-9-today-oficial-buy")
+        rule.tap("€ Blue")
+        rule.mainClock.advanceTimeBy(1000)
+        rule.tap(if (es) "Promedio" else "Average")
+        shoot("$tag-10-today-euro-average")
+        rule.tap(if (es) "Venta" else "Sell")
     }
 }

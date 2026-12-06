@@ -1,4 +1,5 @@
-/* Today: the tape, the blue dollar hero, the other rates and a quick dollars-to-pesos table. */
+/* Today: the tape, the hero (one page per rate: swipe it or use the selector above it; the price
+ * shown large is sell, buy or the average), the other rates and a quick dollars-to-pesos table. */
 package com.bluelytics.mobileapp.ui.screens
 
 import androidx.compose.animation.core.Animatable
@@ -101,6 +102,17 @@ import com.bluelytics.mobileapp.ui.widgets.bladeShape
 import com.bluelytics.mobileapp.ui.widgets.drawBlade
 import com.bluelytics.mobileapp.ui.widgets.edges
 import com.bluelytics.mobileapp.ui.widgets.pressable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import com.bluelytics.mobileapp.domain.Rate
+import com.bluelytics.mobileapp.domain.Side
+import com.bluelytics.mobileapp.domain.quote
+import com.bluelytics.mobileapp.domain.rates
+import com.bluelytics.mobileapp.domain.value
+import com.bluelytics.mobileapp.ui.widgets.Segmented
 import kotlinx.coroutines.launch
 
 /** Opens the History tab in the given mode (from the official and gap tiles). */
@@ -171,6 +183,10 @@ private fun Content(state: StoreState, store: AppStore, snapshot: Snapshot, stri
         latest.oficialEuro?.let { add(TileData(strings.euroOficial, formatPesos(it.sell, locale), null, "${strings.buy} ${formatPesos(it.buy, locale)}")) }
     }
     val chartDays = remember(state.recent) { rangeOf(state.recent, RangePreset.m1) }
+    val settings = LocalApp.current.settings
+    val side by settings.side.collectAsStateWithLifecycle()
+    val rates = latest.rates
+    val pager = rememberPagerState { rates.size }
 
     val scope = rememberCoroutineScope()
     var pulling by remember { mutableStateOf(false) }
@@ -196,7 +212,19 @@ private fun Content(state: StoreState, store: AppStore, snapshot: Snapshot, stri
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
             TickerTape(tape, strings.allRates)
             Spacer(Modifier.height(20.dp))
-            ContentWidth { Hero(strings, blue, snapshot, state.offline, chartDays) }
+            if (rates.size > 1) {
+                ContentWidth {
+                    Segmented(
+                        values = rates,
+                        selected = rates.getOrElse(pager.targetPage) { Rate.blue },
+                        labelOf = { strings.rateShort(it) },
+                        onChange = { value -> scope.launch { pager.animateScrollToPage(rates.indexOf(value)) } },
+                        label = strings.rateChoice,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            ContentWidth { Hero(strings, snapshot, state.offline, chartDays, rates, pager, side, settings::setSide) }
             if (tiles.isNotEmpty()) {
                 Spacer(Modifier.height(28.dp))
                 ContentWidth { TileGrid(tiles, locale) }
@@ -222,19 +250,27 @@ private fun Content(state: StoreState, store: AppStore, snapshot: Snapshot, stri
 }
 
 /**
- * The page's main quote in the social cards' language: the blade sweeps behind a very large sell
- * price, the move sits in a diagonal-cut slab, buy and average follow on a ruled ledger.
+ * The page's main quote in the social cards' language: the blade sweeps behind a very large price,
+ * the move sits in a diagonal-cut slab, the other two prices follow on a ruled ledger. One page per
+ * rate, swiped sideways; the chart under them is the dollars' and stays put (it has its own drag).
  */
 @Composable
-private fun Hero(strings: Strings, blue: Quote, snapshot: Snapshot, offline: Boolean, chartDays: List<DayRates>) {
+private fun Hero(
+    strings: Strings,
+    snapshot: Snapshot,
+    offline: Boolean,
+    chartDays: List<DayRates>,
+    rates: List<Rate>,
+    pager: PagerState,
+    side: Side,
+    onSide: (Side) -> Unit,
+) {
     val locale = strings.locale
-    val move = snapshot.blueMove
-    val direction = move?.direction ?: Direction.flat
-    val updatedAt = snapshot.latest.updatedAt
+    val rate = rates.getOrElse(pager.currentPage) { Rate.blue }
+    val direction = snapshot.move(rate, side)?.direction ?: Direction.flat
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value }.coerceAtMost(Bl.maxWidth.value)
     // The site's `clamp(4.6rem, 2.2rem + 12vw, 10.5rem)`.
     val figureSize = (35.2f + 0.12f * width).coerceIn(73.6f, 132f)
-    val price = formatAmount(blue.sell, locale)
     val shape = RoundedCornerShape(Bl.radius)
 
     Box(
@@ -245,56 +281,24 @@ private fun Hero(strings: Strings, blue: Quote, snapshot: Snapshot, offline: Boo
             .border(1.dp, Bl.line, shape),
     ) {
         Sweep(direction, Modifier.matchParentSize())
-        Column(Modifier.padding(start = 20.dp, top = 22.dp, end = 20.dp, bottom = 20.dp)) {
+        Column(Modifier.padding(top = 22.dp, bottom = 20.dp)) {
             Rise {
-                Column {
-                    Text(strings.todayTitle, Modifier.semantics { heading() }, style = sans(19f, weight = 700, color = Bl.soft, tracking = -0.02f, height = 1.15f))
-                    if (updatedAt != null) {
-                        Spacer(Modifier.height(8.dp))
-                        Stamp(strings, formatDateTime(updatedAt, locale), offline)
+                // The pager takes the height of the tallest page: every page, laid out unseen, sets it.
+                Box {
+                    Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
+                        for (value in rates) HeroPage(strings, value, snapshot, offline, side, {}, figureSize, fill = false)
+                    }
+                    HorizontalPager(pager, Modifier.matchParentSize(), verticalAlignment = Alignment.Top) { index ->
+                        HeroPage(strings, rates[index], snapshot, offline, side, onSide, figureSize, fill = true)
                     }
                 }
-            }
-            Spacer(Modifier.height(22.dp))
-            Rise(delayMillis = 80) {
-                Column {
-                    Text(strings.sell.uppercase(), style = BlType.label())
-                    Spacer(Modifier.height(6.dp))
-                    ScaleDown(Modifier.clearAndSetSemantics { contentDescription = "${strings.sell} ${formatPesos(blue.sell, locale)}" }) {
-                        Row {
-                            Text(
-                                "$",
-                                Modifier.padding(top = (figureSize * 0.1f).dp, end = (figureSize * 0.1f).dp),
-                                style = sans(figureSize * 0.36f, weight = 600, color = Bl.soft, height = 1f),
-                            )
-                            Text(
-                                price,
-                                maxLines = 1,
-                                softWrap = false,
-                                style = sans(figureSize, weight = 800, tracking = -0.065f, height = 0.9f, tabular = true)
-                                    .copy(shadow = Shadow(Bl.ink.copy(alpha = 0.55f), Offset(0f, 2f), blurRadius = 30f)),
-                            )
-                        }
-                    }
-                    if (move != null) {
-                        Spacer(Modifier.height(16.dp))
-                        @OptIn(ExperimentalLayoutApi::class)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                            MoveSlab(move, locale)
-                            snapshot.previousDay?.let { Text(strings.vsPrevious(formatDay(it, locale, short = true)), style = BlType.note()) }
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(22.dp))
-            Rise(delayMillis = 160) {
-                Ledger(listOf(strings.buy to formatPesos(blue.buy, locale), strings.average to formatPesosCents(blue.average, locale)))
             }
             if (chartDays.size > 1) {
                 Spacer(Modifier.height(22.dp))
-                Rise(delayMillis = 240) {
+                Rise(delayMillis = 160) {
                     Box(
                         Modifier
+                            .padding(horizontal = 20.dp)
                             .fillMaxWidth()
                             .background(Bl.ink.copy(alpha = 0.78f))
                             .border(1.dp, Bl.line)
@@ -311,6 +315,92 @@ private fun Hero(strings: Strings, blue: Quote, snapshot: Snapshot, offline: Boo
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * One rate on the hero: its name, when it was updated, the chosen price very large, its move against
+ * the previous close (the dollars only) and the other two prices. With `fill` (in the pager) it takes
+ * the page's whole height, so the ledger sits at the same place on every page.
+ */
+@Composable
+private fun HeroPage(
+    strings: Strings,
+    rate: Rate,
+    snapshot: Snapshot,
+    offline: Boolean,
+    side: Side,
+    onSide: (Side) -> Unit,
+    figureSize: Float,
+    fill: Boolean,
+) {
+    val locale = strings.locale
+    val updatedAt = snapshot.latest.updatedAt
+    val quote = snapshot.latest.quote(rate)
+    Column(Modifier.fillMaxWidth().then(if (fill) Modifier.fillMaxHeight() else Modifier).padding(horizontal = 20.dp)) {
+        Text(strings.todayTitle(rate), Modifier.semantics { heading() }, style = sans(19f, weight = 700, color = Bl.soft, tracking = -0.02f, height = 1.15f))
+        if (updatedAt != null) {
+            Spacer(Modifier.height(8.dp))
+            Stamp(strings, formatDateTime(updatedAt, locale), offline)
+        }
+        Spacer(Modifier.height(14.dp))
+        SideTabs(strings, side, onSide)
+        if (quote != null) {
+            val value = quote.value(side)
+            ScaleDown(Modifier.clearAndSetSemantics { contentDescription = "${strings.sideName(side)} ${formatPesos(value, locale)}" }) {
+                Row {
+                    Text(
+                        "$",
+                        Modifier.padding(top = (figureSize * 0.1f).dp, end = (figureSize * 0.1f).dp),
+                        style = sans(figureSize * 0.36f, weight = 600, color = Bl.soft, height = 1f),
+                    )
+                    Text(
+                        formatAmount(value, locale),
+                        maxLines = 1,
+                        softWrap = false,
+                        style = sans(figureSize, weight = 800, tracking = -0.065f, height = 0.9f, tabular = true)
+                            .copy(shadow = Shadow(Bl.ink.copy(alpha = 0.55f), Offset(0f, 2f), blurRadius = 30f)),
+                    )
+                }
+            }
+            val move = snapshot.move(rate, side)
+            if (move != null) {
+                Spacer(Modifier.height(16.dp))
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    MoveSlab(move, locale)
+                    snapshot.previousDay?.let { Text(strings.vsPrevious(formatDay(it, locale, short = true)), style = BlType.note()) }
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            if (fill) Spacer(Modifier.weight(1f))
+            Ledger(
+                Side.entries.filter { it != side }.map { other ->
+                    strings.sideName(other) to if (other == Side.average) formatPesosCents(quote.average, locale) else formatPesos(quote.value(other), locale)
+                },
+            )
+        }
+    }
+}
+
+/** Sell, buy or average: which price the hero shows large. The choice is remembered. */
+@Composable
+private fun SideTabs(strings: Strings, side: Side, onChange: (Side) -> Unit) {
+    Row(Modifier.semantics { contentDescription = strings.sideChoice }, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        for (value in Side.entries) {
+            val active = value == side
+            Box(
+                Modifier.pressable({ onChange(value) }, label = strings.sideName(value), selected = active, role = Role.Tab, minHeight = 36.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    strings.sideName(value).uppercase(),
+                    Modifier.edges(Bl.brandInk, bottom = if (active) 2.dp else 0.dp).padding(bottom = 5.dp),
+                    maxLines = 1,
+                    style = BlType.label(if (active) Bl.text else Bl.dim),
+                )
             }
         }
     }

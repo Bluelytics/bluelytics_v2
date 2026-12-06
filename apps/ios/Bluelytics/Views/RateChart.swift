@@ -197,8 +197,12 @@ private struct Plot: View {
         }
     }
 
+    /// Room above the top grid line for its label, which sits over the line like the others.
+    private static let labelRoom: CGFloat = 20
+
     private func draw(_ context: inout GraphicsContext, _ size: CGSize) {
-        let w = size.width, h = size.height
+        context.translateBy(x: 0, y: Plot.labelRoom)
+        let w = size.width, h = size.height - Plot.labelRoom
         for tick in model.yTicks {
             let y = (CGFloat(tick.pos) * h).rounded() + 0.5
             var grid = Path()

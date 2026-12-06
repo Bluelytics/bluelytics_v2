@@ -37,7 +37,19 @@ data class Snapshot(
     val blueMove: Move?,
     val oficialMove: Move?,
     val gap: Double?,
+    val previousBlue: Quote? = null,
+    val previousOficial: Quote? = null,
 ) {
+    /** The previous close of a rate; the euros have none. */
+    fun previous(rate: Rate): Quote? = when (rate) {
+        Rate.blue -> previousBlue
+        Rate.oficial -> previousOficial
+        Rate.blueEuro, Rate.oficialEuro -> null
+    }
+
+    /** The move of one price of a rate against its previous close (`move(blue, sell)` is `blueMove`). */
+    fun move(rate: Rate, side: Side): Move? = Move.between(latest.quote(rate)?.value(side), previous(rate)?.value(side))
+
     companion object {
         /**
          * `days` is oldest first. The previous close is the last day with a blue quote before the
@@ -56,6 +68,8 @@ data class Snapshot(
                 blueMove = Move.between(latest.blue?.sell, previous?.blue?.sell),
                 oficialMove = Move.between(latest.oficial?.sell, previous?.oficial?.sell),
                 gap = gapRatio(latest.blue?.sell, latest.oficial?.sell),
+                previousBlue = previous?.blue,
+                previousOficial = previous?.oficial,
             )
         }
     }
