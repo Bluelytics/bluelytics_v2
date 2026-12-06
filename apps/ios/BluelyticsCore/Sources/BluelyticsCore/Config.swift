@@ -2,7 +2,7 @@
 import Foundation
 
 /// Marketing version; equal to MARKETING_VERSION in the Xcode project (a test checks it).
-public let appVersion = "2.0.1"
+public let appVersion = "2.1.0"
 
 /// The public API (apps/api): the same endpoints every third-party consumer uses.
 public let apiBase = "https://api.bluelytics.com.ar"
