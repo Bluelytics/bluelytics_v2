@@ -1,0 +1,26 @@
+---
+// The iPhone app, on the home page. Android joins when its listing exists (ANDROID_APP_URL).
+import { ANDROID_APP_URL, IOS_APP_URL } from '../config.ts';
+import type { Locale } from '../i18n/routes.ts';
+import { pick } from '../i18n/ui.ts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const L = (es: string, en: string): string => pick(locale, es, en);
+---
+
+<section class="section" aria-labelledby="app">
+  <div class="section-head">
+    <h2 id="app">{L('El dólar en tu iPhone y Apple Watch', 'The dollar on your iPhone and Apple Watch')}</h2>
+  </div>
+  <p class="dim">
+    {L('Alertas cuando el blue se mueve, widgets para la pantalla de inicio y la calculadora siempre a mano. Gratis.', 'Alerts when the blue dollar moves, home screen widgets and the converter always at hand. Free.')}
+  </p>
+  <div class="badges">
+    <a class="app-button" href={IOS_APP_URL} rel="noopener">{L('Descargar en el App Store', 'Download on the App Store')}</a>
+    {ANDROID_APP_URL && <a class="app-button" href={ANDROID_APP_URL} rel="noopener">{L('Descargar en Google Play', 'Get it on Google Play')}</a>}
+  </div>
+</section>

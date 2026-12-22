@@ -77,7 +77,7 @@ export interface ExtrasRequest {
   parse(text: string): ExtraQuote[];
 }
 
-/** Daily capture for `extra_rates` (site only): two small JSON GETs. */
+/** Capture for `extra_rates` (site only), on every tick: two small JSON GETs. */
 export interface ExtrasSource {
   id: 'ambito_extras';
   kind: 'extra';

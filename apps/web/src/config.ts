@@ -20,6 +20,11 @@ export const SOCIAL = {
   github: 'https://github.com/Bluelytics',
 } as const;
 
+/** Store listings of the apps; `null` hides the link. */
+export const IOS_APP_ID = '1637362540';
+export const IOS_APP_URL = `https://apps.apple.com/app/id${IOS_APP_ID}`;
+export const ANDROID_APP_URL: string | null = null;
+
 export const AUTHOR = { name: 'Pablo Seibelt', url: 'https://www.sicarul.com' } as const;
 
 /** R2 key of the 1200×630 link-preview card the jobs Worker refreshes when the blue rate changes (ARCHITECTURE §7.6). */

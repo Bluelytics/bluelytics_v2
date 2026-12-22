@@ -1,5 +1,7 @@
 ---
+import { artDate } from '@bluelytics/core';
 import AddToAssistant from '../components/AddToAssistant.astro';
+import AppPromo from '../components/AppPromo.astro';
 import RangeChart from '../components/RangeChart.astro';
 import RateHero from '../components/RateHero.astro';
 import RateTile from '../components/RateTile.astro';
@@ -8,7 +10,7 @@ import Base from '../layouts/Base.astro';
 import { ROUTES, type Locale } from '../i18n/routes.ts';
 import { pick, UI } from '../i18n/ui.ts';
 import { otherRates as listOtherRates, type ExtraCode } from '../lib/extras.ts';
-import { formatPercent, formatPesos, formatPesosHundredths, formatSignedPercent } from '../lib/format.ts';
+import { formatPercent, formatPesos, formatPesosHundredths, formatQuotedAt, formatSignedPercent } from '../lib/format.ts';
 import type { HomeData } from '../lib/pages.ts';
 import { exchangeRateNode } from '../lib/seo.ts';
 import { ogVersion } from '../lib/snapshot.ts';
@@ -48,6 +50,8 @@ const EXTRA_NAMES: Record<ExtraCode, string> = {
   mayorista: pick(locale, 'Dólar mayorista', 'Wholesale dollar'),
 };
 const otherRates = listOtherRates(extras).map((rate) => ({ ...rate, name: EXTRA_NAMES[rate.code] }));
+
+const today = artDate(new Date().toISOString());
 
 const amounts = [1, 10, 100, 500, 1000];
 const tape = [
@@ -90,6 +94,7 @@ const tape = [
             <div class="mini">
               <span class="label">{rate.name}</span>
               <span class="num">{formatPesosHundredths(rate.sellCents, locale)}</span>
+              {rate.quotedAt && <time class="mini-time" datetime={rate.quotedAt}>{formatQuotedAt(rate.quotedAt, today, locale)}</time>}
             </div>
           ))}
         </div>
@@ -154,6 +159,7 @@ const tape = [
       </section>
     )
   }
+  <AppPromo locale={locale} />
   <AddToAssistant locale={locale} />
   {blue === null && <p class="muted">{t.noData}</p>}
 </Base>

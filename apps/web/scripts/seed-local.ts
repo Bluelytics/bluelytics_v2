@@ -20,7 +20,7 @@ import { seedFromGoldens } from '@bluelytics/db/testing';
 import { getPlatformProxy } from 'wrangler';
 
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
-const TABLES = ['observations', 'ticks', 'latest_rates', 'daily_rates', 'extra_rates', 'currencies', 'alerts', 'social_posts', 'rendered', 'state'];
+const TABLES = ['observations', 'ticks', 'latest_rates', 'daily_rates', 'extra_daily', 'extra_rates', 'currencies', 'alerts', 'social_posts', 'rendered', 'state'];
 
 /** Deterministic pseudo-random numbers in [0, 1) (the same synthetic data on every run). */
 function random(seed: number): () => number {

@@ -63,8 +63,8 @@ on the client by the home page script (`src/lib/legacy-hash.ts`), honouring the 
   host; `og:image` = `${MEDIA_ORIGIN}/og/latest.jpg?v=<last change>`). D1 `database_id` is written by
   `pnpm infra:sync-ids`.
 - Build-time public env (optional, unset = off): `PUBLIC_CF_BEACON_TOKEN` (embed the Cloudflare Web
-  Analytics beacon; without it the zone's automatic injection applies), `PUBLIC_GA4_ID`,
-  `PUBLIC_ANDROID_URL` / `PUBLIC_IOS_URL` (store badges hidden unless set).
+  Analytics beacon; without it the zone's automatic injection applies), `PUBLIC_GA4_ID`.
+- Store links: `IOS_APP_URL` / `ANDROID_APP_URL` in `src/config.ts` (`null` = hidden).
 
 ## Design notes
 

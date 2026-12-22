@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { alertWindow } from '@bluelytics/core';
-import type { DailyRow, Observation, PublishedState, Tick } from '@bluelytics/core';
+import type { DailyRow, ExtraRate, Observation, PublishedState, Tick } from '@bluelytics/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   downsample,
@@ -42,6 +42,7 @@ import {
   setStateStatement,
   upsertCurrenciesStatements,
   upsertDailyRowsStatements,
+  upsertExtraDailyStatements,
   upsertExtraRatesStatements,
   upsertLatestRatesStatements,
 } from '../src/index.ts';
@@ -78,13 +79,13 @@ function daily(day: string, tipo: 'Oficial' | 'Blue', sell: number): DailyRow {
 
 describe('migrations', () => {
   it('are split safely: no statement text contains comment or terminator characters', () => {
-    expect(migrationFiles()).toEqual(['0001_init.sql', '0002_apns_devices.sql']);
+    expect(migrationFiles()).toEqual(['0001_init.sql', '0002_apns_devices.sql', '0003_extra_daily.sql']);
     const sql = migrationFiles()
       .map((file) => readFileSync(new URL(file, MIGRATIONS_DIR), 'utf8'))
       .join('\n');
     const statements = splitSqlStatements(sql);
-    expect(statements).toHaveLength(14);
-    expect(statements.filter((s) => s.startsWith('CREATE TABLE'))).toHaveLength(11);
+    expect(statements).toHaveLength(15);
+    expect(statements.filter((s) => s.startsWith('CREATE TABLE'))).toHaveLength(12);
     expect(statements.filter((s) => s.startsWith('CREATE INDEX'))).toHaveLength(3);
     for (const literal of sql.replace(/--.*$/gm, '').match(/'[^']*'/g) ?? []) expect(literal).not.toMatch(/--|;/);
   });
@@ -98,6 +99,7 @@ describe('migrations', () => {
       'apns_devices',
       'currencies',
       'daily_rates',
+      'extra_daily',
       'extra_rates',
       'latest_rates',
       'observations',
@@ -471,6 +473,22 @@ describe('currencies, extra rates and state', () => {
     await runBatch(local.db, upsertExtraRatesStatements(local.db, [mep]));
     await runBatch(local.db, upsertExtraRatesStatements(local.db, [{ ...mep, sellCents: 162_000 }]));
     expect(await getExtraRates(local.db)).toEqual([{ ...mep, sellCents: 162_000 }]);
+  });
+
+  it('keeps the last quote of each weekday for the extra rates', async () => {
+    const mep = { code: 'mep', name: 'Dólar MEP', buyCents: 160_000, sellCents: 161_000, source: 'ambito', sourceTs: '2026-11-20T14:00:00.000Z', updatedAt: '2026-11-20T14:05:00.000Z' };
+    const save = (rate: Partial<ExtraRate>) => runBatch(local.db, upsertExtraDailyStatements(local.db, [{ ...mep, ...rate }]));
+    await save({});
+    await save({ sellCents: 162_000, sourceTs: '2026-11-20T22:55:00.000Z' });
+    await save({ sellCents: 1, sourceTs: '2026-11-20T15:00:00.000Z' }); // older: ignored
+    await save({ sellCents: 2, sourceTs: null }); // undated
+    await save({ sellCents: 3, sourceTs: '2026-11-22T14:00:00.000Z' }); // Sunday
+    await save({ sellCents: 163_000, sourceTs: '2026-11-24T01:30:00.000Z' }); // still Monday in Argentina
+    const { results } = await local.db.prepare('SELECT day, code, sell_cents FROM extra_daily ORDER BY day').all();
+    expect(results).toEqual([
+      { day: '2026-11-20', code: 'mep', sell_cents: 162_000 },
+      { day: '2026-11-23', code: 'mep', sell_cents: 163_000 },
+    ]);
   });
 
   it('gets and sets state', async () => {

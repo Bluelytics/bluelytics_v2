@@ -55,7 +55,33 @@ describe('daily step', () => {
     expect(blue?.euroSell).toBe(Math.round(1670 / 0.91));
     expect((await getRendered(h.db, 'latest'))?.body).toContain(`"blue_euro":{"value_avg":`);
     expect(await h.rows('SELECT COUNT(*) AS n FROM extra_rates')).toEqual([{ n: 9 }]);
+    // Monday 06:00 still reads Friday's quotes: they are Friday's rows (cripto, quoted on Sunday, has none).
+    expect(await h.rows('SELECT day, COUNT(*) AS n FROM extra_daily GROUP BY day')).toEqual([{ day: '2026-11-20', n: 8 }]);
     expect((await h.run(art('2026-11-23', '06:05'))).mode).toBe('idle');
+  });
+
+  it('reads the extra rates again on every tick, and a failed read keeps the last values', async () => {
+    h = await createHarness();
+    const [monedas, ccl] = ambitoExtras.requests.map((request) => request.url) as [string, string];
+    h.net.pages.set(monedas, fixture('ambito_mercados_monedas.json'));
+    h.net.pages.set(ccl, fixture('ambito_ccl.json'));
+    await h.run(MONDAY_6);
+    const today = (time: string, price: string): string => JSON.stringify({ compra: price, venta: price, fecha: `23/11/2026 - ${time}` });
+    const cclRow = () => h.rows("SELECT sell_cents FROM extra_rates WHERE code = 'ccl'");
+    h.net.pages.set(ccl, today('11:00', '1800,00'));
+    expect((await h.run(art('2026-11-23', '11:00'))).extras).toBe(9);
+    h.net.pages.set(ccl, today('11:05', '1810,50'));
+    await h.run(art('2026-11-23', '11:05'));
+    expect(await cclRow()).toEqual([{ sell_cents: 181050 }]);
+    h.net.pages.delete(ccl);
+    h.net.pages.delete(monedas);
+    const failed = await h.run(art('2026-11-23', '11:10'));
+    expect(failed).toMatchObject({ mode: 'tick', extras: 0, errors: [] });
+    expect(await cclRow()).toEqual([{ sell_cents: 181050 }]);
+    expect(await h.rows("SELECT day, sell_cents FROM extra_daily WHERE code = 'ccl' ORDER BY day")).toEqual([
+      { day: '2026-11-20', sell_cents: 179914 },
+      { day: '2026-11-23', sell_cents: 181050 },
+    ]);
   });
 
   it('rejects one code that jumps more than 30 % when the other provider disagrees', async () => {
