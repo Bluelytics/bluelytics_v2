@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import Analytics from '../components/Analytics.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import { OG_IMAGE_SIZE, SITE_NAME, SOCIAL } from '../config.ts';
+import { IOS_APP_ID, OG_IMAGE_SIZE, SITE_NAME, SOCIAL } from '../config.ts';
 import { absoluteUrl, alternates, type Locale, type LocalizedPaths, type RouteId } from '../i18n/routes.ts';
 import { breadcrumbNode, jsonLd, ogImageUrl, organizationNode, webPageNode, websiteNode, type Crumb } from '../lib/seo.ts';
 import '../styles/global.css';
@@ -58,6 +58,8 @@ const fontCss = `@font-face{font-family:'Geist';font-style:normal;font-weight:10
     {!noindex && <link rel="canonical" href={canonical} />}
     {!noindex && alternates(paths).map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}
     <meta name="robots" content={noindex ? 'noindex' : 'max-image-preview:large'} />
+    {/* Safari on iPhone offers the app (or opens it when installed). */}
+    <meta name="apple-itunes-app" content={`app-id=${IOS_APP_ID}`} />
     <meta name="theme-color" content="#040a14" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />

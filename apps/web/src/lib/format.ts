@@ -125,6 +125,12 @@ export function weekdayName(day: string, locale: Locale): string {
   return WEEKDAYS[locale][isoWeekday(day) - 1] as string;
 }
 
+/** When a quote is from: the time if it is of `today` (Argentine day), else the day (`18/12`). */
+export function formatQuotedAt(iso: string, today: string, locale: Locale): string {
+  const { day } = artParts(iso);
+  return day === today ? formatTime(iso) : formatDayNumeric(day, locale);
+}
+
 /** Argentine wall-clock time of an instant: `19:45`. */
 export function formatTime(iso: string): string {
   const { hour, minute } = artParts(iso);

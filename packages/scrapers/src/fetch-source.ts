@@ -42,7 +42,7 @@ export interface ExtrasResult {
 }
 
 /**
- * The daily `extra_rates` capture. Requests are independent: one failing (or an item dated more than
+ * The `extra_rates` capture. Requests are independent: one failing (or an item dated more than
  * 7 days ago) drops only its rates and is reported in `observation.error`.
  */
 export async function fetchExtras(source: ExtrasSource, deps: FetchDeps): Promise<ExtrasResult> {

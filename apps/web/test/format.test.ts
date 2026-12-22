@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatDay,
   formatDayNumeric,
+  formatQuotedAt,
   formatHundredths,
   formatInteger,
   formatMonth,
@@ -58,6 +59,8 @@ describe('dates in Argentine time', () => {
     expect(formatDay('2026-11-20', 'en')).toBe('November 20, 2026');
     expect(formatDay('2026-09-05', 'es', 'short')).toBe('5 sept 2026');
     expect(formatDayNumeric('2026-11-20', 'es')).toBe('20/11');
+    expect(formatQuotedAt('2026-11-20T22:55:00.000Z', '2026-11-20', 'es')).toBe('19:55');
+    expect(formatQuotedAt('2026-11-20T22:55:00.000Z', '2026-11-22', 'en')).toBe('11/20');
     expect(formatDayNumeric('2026-11-20', 'en', true)).toBe('11/20/2026');
     expect(formatMonth(2024, 3, 'es')).toBe('marzo de 2024');
     expect(weekdayName('2026-11-20', 'es')).toBe('viernes');

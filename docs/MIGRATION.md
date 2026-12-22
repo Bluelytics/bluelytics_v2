@@ -91,8 +91,8 @@ Write the answer next to each; several of them change commands below.
       for the first time (`docs/legacy/git-audit.md` §10 item 9).
 - [ ] **Analytics.** Cloudflare Web Analytics only (`ARCHITECTURE.md` §10), or also GA4 (`PUBLIC_GA4_ID`;
       legacy used `G-64QZCDRTRP`). Step 1.5 sets it up; 2.8, 4.9 and 5.1 verify it.
-- [ ] **App-store badges.** Both listings returned 404 on 2026-11-22. Leave `PUBLIC_ANDROID_URL` /
-      `PUBLIC_IOS_URL` unset unless you confirm the listings in Play Console / App Store Connect.
+- [x] **App-store links.** The App Store listing is live (2026-12-07) and linked. When Google Play's is, set
+      `ANDROID_APP_URL` in `apps/web/src/config.ts`.
 - [ ] **Pulumi backend.** Pulumi Cloud (`PULUMI_ACCESS_TOKEN`, as `ARCHITECTURE.md` §11 assumes) or a
       self-managed `file://` backend. Commands for both are in step 0.3.
 - [ ] **Opening-push baseline** (decided in step 3.3 from the measured v2 − legacy gap).
@@ -608,7 +608,7 @@ pnpm db:migrate:remote
 wr_api d1 execute bluelytics --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
 ```
 
-Expect the tables of `ARCHITECTURE.md` §5: `alerts, currencies, daily_rates, extra_rates, latest_rates,
+Expect the tables of `ARCHITECTURE.md` §5: `alerts, apns_devices, currencies, daily_rates, extra_daily, extra_rates, latest_rates,
 observations, rendered, social_posts, state, ticks` (plus `d1_migrations`, `sqlite_sequence`).
 Failure: Appendix D, "D1 migration failed".
 
@@ -636,7 +636,7 @@ equal to the jobs values by hand: the jobs Worker renders the bodies, so its val
 `apps/web/wrangler.jsonc` vars: `PRODUCTION_HOSTNAME` (`"bluelytics.com.ar"`, every other host gets `noindex`)
 and `MEDIA_ORIGIN` (`"https://media.bluelytics.com.ar"`, Open Graph images).
 
-For `apps/web`: leave `PUBLIC_ANDROID_URL`, `PUBLIC_IOS_URL` unset (badges hidden); set `PUBLIC_GA4_ID` only if
+For `apps/web`: set `PUBLIC_GA4_ID` only if
 you decided to use GA4. A var and a secret must never share a name: deploying a var with a secret's name
 silently deletes the secret (`cloudflare.md` §11).
 
@@ -1923,7 +1923,7 @@ first. Run the 4.8 suite.
 | `SHADOW_HOSTNAME` | var | `apps/api/wrangler.jsonc` | `"api-v2.bluelytics.com.ar"` (`noindex` there) |
 | `LEGACY_V1_BLUE_BUG`, `API_MODE` (copies) | var | `apps/api/wrangler.jsonc` | not read by the API Worker; keep equal to the jobs values |
 | `PRODUCTION_HOSTNAME`, `MEDIA_ORIGIN` | var | `apps/web/wrangler.jsonc` | `"bluelytics.com.ar"`, `"https://media.bluelytics.com.ar"` |
-| `PUBLIC_ANDROID_URL`, `PUBLIC_IOS_URL`, `PUBLIC_GA4_ID` | build-time public env, optional | `apps/web` build environment | owner decisions |
+| `PUBLIC_GA4_ID` | build-time public env, optional | `apps/web` build environment | owner decisions |
 | `PUBLIC_CF_BEACON_TOKEN` | build-time public env, optional | `apps/web` build environment | Web Analytics site token (1.5); unset = zone edge injection |
 | D1 `database_id`, R2 bucket name | IDs (not secret) | `apps/*/wrangler.jsonc` | `pnpm infra:sync-ids` |
 | AWS profiles `bl-readonly`, `bl-admin` | credentials, local only | `~/.aws` | 0.3; deleted when the AWS account closes |

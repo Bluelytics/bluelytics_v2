@@ -10,12 +10,14 @@ export interface OtherRate {
   /** Hundredths of a peso; some rates (tarjeta) have no buy side. */
   buyCents: number | null;
   sellCents: number;
+  /** When the source quoted it (UTC), if it says. */
+  quotedAt: string | null;
 }
 
 /** The known rates that have a sell price, in display order. */
 export function otherRates(extras: readonly ExtraRate[]): OtherRate[] {
   return EXTRA_ORDER.flatMap((code) => {
     const rate = extras.find((extra) => extra.code === code);
-    return rate && rate.sellCents !== null && rate.sellCents > 0 ? [{ code, buyCents: rate.buyCents, sellCents: rate.sellCents }] : [];
+    return rate && rate.sellCents !== null && rate.sellCents > 0 ? [{ code, buyCents: rate.buyCents, sellCents: rate.sellCents, quotedAt: rate.sourceTs }] : [];
   });
 }

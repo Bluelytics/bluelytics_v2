@@ -1,4 +1,5 @@
 import type { CurrencyRow, ExtraRate } from '@bluelytics/core';
+import { artDate, isoWeekday, toStoredUtc } from '@bluelytics/core';
 import type { D1DatabaseLike, D1StatementLike } from './d1.ts';
 import { insertRowsStatements } from './d1.ts';
 
@@ -71,5 +72,27 @@ export function upsertExtraRatesStatements(db: D1DatabaseLike, rates: readonly E
     rates.map((rate) => [rate.code, rate.name, rate.buyCents, rate.sellCents, rate.source, rate.sourceTs, rate.updatedAt]),
     ' ON CONFLICT (code) DO UPDATE SET name = excluded.name, buy_cents = excluded.buy_cents, sell_cents = excluded.sell_cents,' +
       ' source = excluded.source, source_ts = excluded.source_ts, updated_at = excluded.updated_at',
+  );
+}
+
+/**
+ * Upserts each rate into `extra_daily`, under the Argentine day it was quoted (`sourceTs`), not the day
+ * it was read: a holiday or an early-morning read then rewrites the last trading day instead of making
+ * up a new one. Undated quotes and weekend ones (cripto never stops) are left out, and an older quote
+ * never replaces a newer one.
+ */
+export function upsertExtraDailyStatements(db: D1DatabaseLike, rates: readonly ExtraRate[]): D1StatementLike[] {
+  const rows = rates.flatMap((rate) => {
+    if (rate.sourceTs === null) return [];
+    const day = artDate(rate.sourceTs);
+    return isoWeekday(day) > 5 ? [] : [[day, rate.code, rate.buyCents, rate.sellCents, rate.source, toStoredUtc(rate.sourceTs)]];
+  });
+  return insertRowsStatements(
+    db,
+    'extra_daily',
+    ['day', 'code', 'buy_cents', 'sell_cents', 'source', 'source_ts'],
+    rows,
+    ' ON CONFLICT (day, code) DO UPDATE SET buy_cents = excluded.buy_cents, sell_cents = excluded.sell_cents,' +
+      ' source = excluded.source, source_ts = excluded.source_ts WHERE excluded.source_ts >= extra_daily.source_ts',
   );
 }

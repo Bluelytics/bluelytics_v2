@@ -1,5 +1,5 @@
 ---
-import { API_ORIGIN, AUTHOR, SOCIAL } from '../config.ts';
+import { ANDROID_APP_URL, API_ORIGIN, AUTHOR, IOS_APP_URL, SOCIAL } from '../config.ts';
 import { ROUTES, type Locale } from '../i18n/routes.ts';
 import { UI } from '../i18n/ui.ts';
 
@@ -9,8 +9,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = UI[locale];
-const android = import.meta.env.PUBLIC_ANDROID_URL;
-const ios = import.meta.env.PUBLIC_IOS_URL;
 const appLabel = locale === 'es' ? 'App móvil' : 'Mobile app';
 ---
 
@@ -19,14 +17,10 @@ const appLabel = locale === 'es' ? 'App móvil' : 'Mobile app';
     <div class="foot-grid">
       <div>
         <p class="foot-tag">{t.footer.tagline}</p>
-        {
-          (android || ios) && (
-            <div class="badges" aria-label={appLabel}>
-              {android && <a class="lang" href={android} rel="noopener">Google Play</a>}
-              {ios && <a class="lang" href={ios} rel="noopener">App Store</a>}
-            </div>
-          )
-        }
+        <div class="badges" role="group" aria-label={appLabel}>
+          <a class="lang" href={IOS_APP_URL} rel="noopener">App Store</a>
+          {ANDROID_APP_URL && <a class="lang" href={ANDROID_APP_URL} rel="noopener">Google Play</a>}
+        </div>
       </div>
       <nav aria-label={t.footer.more}>
         <h2>{t.footer.more}</h2>

@@ -8,6 +8,7 @@ import type { DailyReport } from './daily.ts';
 import { isDailyDue, runDaily } from './daily.ts';
 import type { Deps } from './deps.ts';
 import { errorText } from './errors.ts';
+import { captureExtras } from './extras.ts';
 import { refreshOgImage } from './og.ts';
 import type { OpsReport } from './ops.ts';
 import { checkSourceHealth } from './ops.ts';
@@ -38,6 +39,8 @@ export interface RunReport {
   alert?: AlertReport | undefined;
   social?: SocialReport | undefined;
   ogRefreshed?: boolean | undefined;
+  /** How many of the other dollar rates (MEP, CCL…) were read. */
+  extras?: number | undefined;
   ops?: OpsReport | undefined;
   daily?: DailyReport;
   staticApi?: StaticSyncReport | undefined;
@@ -60,7 +63,7 @@ async function step<T>(deps: Deps, report: RunReport, name: string, work: () => 
 /**
  * One cron invocation (ARCHITECTURE §7), branching on Argentine time: the daily step when due,
  * then inside the trading window the full tick (sources → consensus → bodies → alerts → social →
- * og image → source health). Outside the window nothing runs, unless `force` (admin) asks for a
+ * og image → other dollar rates → source health). Outside the window nothing runs, unless `force` (admin) asks for a
  * run, which then only records observations and re-renders the bodies (MIGRATION.md C6).
  * The tick's core (fetch + one D1 batch) throws; every later step fails on its own.
  */
@@ -89,6 +92,7 @@ export async function runJobs(deps: Deps, now: string, options: { force?: boolea
       report.social = await step(deps, report, 'social', () => runSocial(deps, now, state));
       report.ogRefreshed = await step(deps, report, 'og', () => refreshOgImage(deps, now, state));
     }
+    report.extras = await step(deps, report, 'extras', () => captureExtras(deps, now));
     report.ops = await step(deps, report, 'health', () => checkSourceHealth(deps, now, consensus.voters.blue.length));
   } else if (forced) {
     const { observations } = await runObservationOnly(deps, now);

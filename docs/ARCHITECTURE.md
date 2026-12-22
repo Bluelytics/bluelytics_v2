@@ -190,6 +190,10 @@ CREATE TABLE extra_rates (             -- MEP, CCL, cripto, mayorista, tarjeta�
   code TEXT PRIMARY KEY, name TEXT NOT NULL, buy_cents INTEGER, sell_cents INTEGER,
   source TEXT NOT NULL, source_ts TEXT, updated_at TEXT NOT NULL ) WITHOUT ROWID;
 
+CREATE TABLE extra_daily (             -- history of extra_rates: the last quote of each weekday, by the day it was quoted
+  day TEXT NOT NULL, code TEXT NOT NULL, buy_cents INTEGER, sell_cents INTEGER,
+  source TEXT NOT NULL, source_ts TEXT NOT NULL, PRIMARY KEY (day, code) ) WITHOUT ROWID;
+
 CREATE TABLE currencies (
   code TEXT PRIMARY KEY, name TEXT NOT NULL, value_hundredths INTEGER, value_date TEXT,
   position INTEGER NOT NULL ) WITHOUT ROWID;
@@ -259,12 +263,13 @@ Tick inside the trading window:
    `social/<yyyy>/<mm>/<network>-<event_key>.jpg` → Buffer `createPost` when `SOCIAL_ENABLED=true`
    (otherwise log a dry run and store status `dry_run`).
 6. Refresh Open Graph images (`og/*.jpg` on R2) when the published blue changed.
-7. Source health: if a source failed 6 consecutive runs, or fewer than 3 blue voters for an hour, send
+7. Other dollar rates: read `ambito_extras` → `extra_rates` (current) and `extra_daily` (history).
+8. Source health: if a source failed 6 consecutive runs, or fewer than 3 blue voters for an hour, send
    one message to `OPS_WEBHOOK_URL` (optional; Slack/Discord/Telegram-compatible JSON) and log an error.
 
 Daily (first tick after 06:00 ART): refresh currencies (guards: ≥150 codes, `0.5 < EUR < 1.5`,
 ARS > 100, per-code jump ≤ 30 % unless both providers agree), re-render `currency` and `latest`
-(euro), prune old observations, capture `extra_rates`.
+(euro), prune old observations, read `ambito_extras` once more (quotes that moved after the window closed).
 
 Admin `fetch()` (requires header `Authorization: Bearer $ADMIN_TOKEN`; otherwise 404):
 `POST /admin/run?force=1` (run a tick now), `GET /admin/health` (last run, per-source status),
@@ -341,8 +346,9 @@ the live price; JSON-LD (WebSite, Organization, WebPage with `dateModified`, Bre
 history); OG/Twitter tags pointing at the R2 `og/*.jpg`; client shim mapping legacy `#!/x` and `#/x`
 routes to the new URLs; es-AR number formatting on Spanish pages; no framework runtime (vanilla custom
 elements; server-rendered SVG charts with a small enhancer); dark/light themes from brand colours;
-Lighthouse ≥ 95 on performance/SEO/accessibility. Store badges are hidden unless
-`PUBLIC_ANDROID_URL` / `PUBLIC_IOS_URL` are set (both listings returned 404 on 2026-11-22).
+Lighthouse ≥ 95 on performance/SEO/accessibility. The App Store link is in the
+footer, on the home page and in Safari's app banner; Google Play's is hidden until `ANDROID_APP_URL` is set
+(`apps/web/src/config.ts`).
 Analytics: Cloudflare Web Analytics; GA4 only if `PUBLIC_GA4_ID` is set. On any non-production
 hostname every response carries `X-Robots-Tag: noindex`.
 

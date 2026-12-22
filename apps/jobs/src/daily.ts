@@ -4,21 +4,19 @@ import {
   getLatestRates,
   getRenderedEtags,
   getState,
-  insertObservationsStatements,
   pruneObservations,
   renderRows,
   runBatch,
   setStateStatement,
   upsertCurrenciesStatements,
-  upsertExtraRatesStatements,
   upsertLatestRatesStatements,
   upsertRenderedStatements,
 } from '@bluelytics/db';
-import { ambitoExtras, fetchExtras } from '@bluelytics/scrapers';
 import type { CurrencyUpdate } from './currencies.ts';
 import { refreshCurrencies } from './currencies.ts';
 import type { Deps } from './deps.ts';
 import { errorText } from './errors.ts';
+import { captureExtras } from './extras.ts';
 
 export const DAILY_STATE_KEY = 'daily_last_day';
 /** The daily step runs on the first invocation at or after 06:00 ART (ARCHITECTURE §7). */
@@ -72,10 +70,4 @@ async function updateCurrencies(deps: Deps, now: string): Promise<DailyReport['c
   if (update.rejected.length > 0) deps.log('warn', 'currency jump rejected', { codes: update.rejected });
   const { rows: _rows, ...summary } = update;
   return summary;
-}
-
-async function captureExtras(deps: Deps, now: string): Promise<number> {
-  const { observation, rates } = await fetchExtras(ambitoExtras, { fetch: deps.fetch, now });
-  await runBatch(deps.db, insertObservationsStatements(deps.db, [observation]), upsertExtraRatesStatements(deps.db, rates));
-  return rates.length;
 }
