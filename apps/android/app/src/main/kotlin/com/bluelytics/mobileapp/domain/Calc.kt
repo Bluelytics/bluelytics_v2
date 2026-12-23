@@ -31,6 +31,10 @@ data class CalcCurrency(
             "EUR" -> "€"
             else -> code
         }
+
+    companion object {
+        val EURO = CalcCurrency("EUR", "Euro", CurrencyGroup.main)
+    }
 }
 
 /** USD and EUR first, then the Americas, then the rest; each group sorted by name. */
@@ -49,8 +53,21 @@ fun calcCurrencies(rows: List<Currency>, locale: AppLocale): List<CalcCurrency> 
         .sortedBy { fold(it.name) }
     return listOf(
         CalcCurrency("USD", if (es) "Dólar estadounidense" else "US dollar", CurrencyGroup.main),
-        CalcCurrency("EUR", "Euro", CurrencyGroup.main),
+        CalcCurrency.EURO,
     ) + rest.filter { it.group == CurrencyGroup.americas } + rest.filter { it.group == CurrencyGroup.other }
+}
+
+/** What can be the second currency on Today: every currency of the calculator but the dollar. */
+fun secondCurrencies(rows: List<Currency>, locale: AppLocale): List<CalcCurrency> = calcCurrencies(rows, locale).filter { it.code != "USD" }
+
+/**
+ * The saved second currency. Until the list has loaded, one without a rate (nothing is quoted, rather
+ * than quoting the euro in its place); a code the list no longer has goes back to the euro.
+ */
+fun secondCurrency(code: String, rows: List<Currency>, locale: AppLocale): CalcCurrency = when {
+    code == CalcCurrency.EURO.code -> CalcCurrency.EURO
+    rows.isEmpty() -> CalcCurrency(code, code, CurrencyGroup.other)
+    else -> secondCurrencies(rows, locale).firstOrNull { it.code == code } ?: CalcCurrency.EURO
 }
 
 private val accents = mapOf('á' to 'a', 'é' to 'e', 'í' to 'i', 'ó' to 'o', 'ú' to 'u', 'ü' to 'u', 'ñ' to 'n')

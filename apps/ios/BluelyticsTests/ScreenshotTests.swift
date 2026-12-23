@@ -1,5 +1,5 @@
-// Renders the eight views of the Flutter screenshot test and two more of the Today hero (another
-// rate, another price), in both languages, to PNG files:
+// Renders the eight views of the Flutter screenshot test and more of the Today hero (another
+// rate, price or second currency), in both languages, to PNG files:
 //
 //   TEST_RUNNER_SNAPSHOT_DIR=$PWD/build/screenshots xcodebuild test ... (see tool/ci.sh)
 //
@@ -59,6 +59,7 @@ private struct Shot {
     /// Today's hero: which rate and which price.
     var rate: Rate = .blue
     var side: Side = .sell
+    var second = "EUR"
 }
 
 private let shots: [Shot] = [
@@ -71,7 +72,10 @@ private let shots: [Shot] = [
     Shot(name: "7-currencies", tab: .calculator, picker: true),
     Shot(name: "8-alerts", tab: .alerts),
     Shot(name: "9-today-oficial-buy", tab: .today, rate: .oficial, side: .buy),
-    Shot(name: "10-today-euro-average", tab: .today, rate: .blueEuro, side: .average),
+    Shot(name: "10-today-euro-average", tab: .today, rate: .blueSecond, side: .average),
+    Shot(name: "11-today-real", tab: .today, rate: .blueSecond, second: "BRL"),
+    Shot(name: "12-today-clp", tab: .today, rate: .blueSecond, second: "CLP"),
+    Shot(name: "13-today-clp-more", tab: .today, scroll: 620, second: "CLP"),
 ]
 
 @MainActor
@@ -168,6 +172,7 @@ final class ScreenshotTests: XCTestCase {
 
     private func render(_ shot: Shot, _ model: AppModel) async throws -> Data {
         model.settings.setSide(shot.side)
+        model.settings.setSecond(shot.second)
         let root = AppShell(tab: shot.tab, historyMode: shot.mode, historyRange: shot.range, startOnPicker: shot.picker, todayRate: shot.rate)
             .environmentObject(model)
             .environment(\.motion, false)

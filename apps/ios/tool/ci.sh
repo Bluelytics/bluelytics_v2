@@ -129,7 +129,7 @@ watch_app() {
     set -- -AppleLanguages "($lang)" -AppleLocale "$lang"
     watch_shot "$id" "$out/$lang-1-blue.png" 12 "$@"
     watch_shot "$id" "$out/$lang-2-oficial-buy.png" 7 "$@" -startPage oficial -side buy
-    watch_shot "$id" "$out/$lang-3-euro-average.png" 7 "$@" -startPage blueEuro -side average
+    watch_shot "$id" "$out/$lang-3-euro-average.png" 7 "$@" -startPage blueSecond -side average
     watch_shot "$id" "$out/$lang-4-converter.png" 10 "$@" -startPage converter
   done
   # The fullest pages once more on the smallest watch, where they must still fit.

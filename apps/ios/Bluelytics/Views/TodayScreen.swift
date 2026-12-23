@@ -1,5 +1,6 @@
 // Today: the tape, the hero (one page per rate: swipe it or use the selector above it; the price
-// shown large is sell, buy or the average), the other rates and a quick dollars-to-pesos table.
+// shown large is sell, buy or the average; the second currency is the person's choice), the other rates
+// and a quick dollars-to-pesos table.
 import BluelyticsCore
 import SwiftUI
 
@@ -8,6 +9,8 @@ struct TodayScreen: View {
     let onOpenHistory: (ChartMode) -> Void
     /// The rate on the hero.
     @State private var rate: Rate
+    /// Choosing the second currency.
+    @State private var picking = false
 
     /// `initialRate` is for the screenshot tests; the app starts on the blue dollar.
     init(initialRate: Rate = .blue, onOpenHistory: @escaping (ChartMode) -> Void) {
@@ -19,7 +22,7 @@ struct TodayScreen: View {
 
     var body: some View {
         let store = model.store
-        if let snapshot = store.snapshot, let blue = snapshot.latest.blue {
+        if let snapshot = model.snapshot, let blue = snapshot.latest.blue {
             GeometryReader { proxy in
                 ScrollView {
                     TodayContent(
@@ -33,6 +36,7 @@ struct TodayScreen: View {
                         rate: $rate,
                         side: model.settings.side,
                         onSide: { model.settings.setSide($0) },
+                        onPick: { picking = true },
                         onOpenHistory: onOpenHistory
                     )
                     // Never wider than the screen, whatever a child asks for.
@@ -41,6 +45,20 @@ struct TodayScreen: View {
                     .padding(.bottom, 8)
                 }
                 .refreshable { await store.refresh(force: true) }
+            }
+            .sheet(isPresented: $picking) {
+                CurrencySheet(
+                    currencies: secondCurrencies(store.currencies, model.locale),
+                    selected: snapshot.latest.second.code,
+                    strings: model.strings
+                ) { code in
+                    model.settings.setSecond(code)
+                    picking = false
+                } onClose: {
+                    picking = false
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
             }
         } else {
             EmptyToday(failed: store.offline && !store.loading, strings: model.strings) {
@@ -92,6 +110,7 @@ private struct TodayContent: View {
     @Binding var rate: Rate
     let side: Side
     let onSide: (Side) -> Void
+    let onPick: () -> Void
     let onOpenHistory: (ChartMode) -> Void
 
     private var locale: AppLocale { strings.locale }
@@ -108,12 +127,16 @@ private struct TodayContent: View {
         if let oficial = latest.oficial {
             items.append(TapeItem(label: strings.oficial, value: formatPesos(oficial.sell, locale), direction: snapshot.oficialMove?.direction, change: changeOf(snapshot.oficialMove)))
         }
-        if let euro = latest.blueEuro { items.append(TapeItem(label: strings.euroBlue, value: formatPesos(euro.sell, locale))) }
+        if let quote = latest.quote(.blueSecond) { items.append(TapeItem(label: secondLabel(.blueSecond), value: formatPesos(quote.sell, locale))) }
         if let gap = snapshot.gap { items.append(TapeItem(label: strings.gap, value: formatPercent(gap, locale))) }
         for rate in orderedExtras {
             items.append(TapeItem(label: strings.extraName(rate.code), value: formatPesosCents(rate.sell, locale)))
         }
         return items
+    }
+
+    private func secondLabel(_ rate: Rate) -> String {
+        strings.rateLabel(rate, snapshot.latest.second, units: snapshot.latest.secondUnits)
     }
 
     private var tiles: [TileData] {
@@ -125,17 +148,15 @@ private struct TodayContent: View {
                 value: formatPesos(oficial.sell, locale),
                 move: snapshot.oficialMove,
                 foot: "\(strings.buy) \(formatPesos(oficial.buy, locale))",
-                open: .rates
+                open: .chart(.rates)
             ))
         }
         if let gap = snapshot.gap {
-            tiles.append(TileData(label: strings.gapLong, value: formatPercent(gap, locale), move: nil, foot: strings.gapFoot, open: .gap))
+            tiles.append(TileData(label: strings.gapLong, value: formatPercent(gap, locale), move: nil, foot: strings.gapFoot, open: .chart(.gap)))
         }
-        if let euro = latest.blueEuro {
-            tiles.append(TileData(label: strings.euroBlue, value: formatPesos(euro.sell, locale), move: nil, foot: "\(strings.buy) \(formatPesos(euro.buy, locale))", open: nil))
-        }
-        if let euro = latest.oficialEuro {
-            tiles.append(TileData(label: strings.euroOficial, value: formatPesos(euro.sell, locale), move: nil, foot: "\(strings.buy) \(formatPesos(euro.buy, locale))", open: nil))
+        for rate in [Rate.blueSecond, .oficialSecond] {
+            guard let quote = latest.quote(rate) else { continue }
+            tiles.append(TileData(label: secondLabel(rate), value: formatPesos(quote.sell, locale), move: nil, foot: "\(strings.buy) \(formatPesos(quote.buy, locale))", open: .currency))
         }
         return tiles
     }
@@ -152,7 +173,7 @@ private struct TodayContent: View {
                     Segmented(
                         values: rates,
                         selected: shown.wrappedValue,
-                        label: { strings.rateShort($0) },
+                        label: { strings.rateShort($0, snapshot.latest.second) },
                         onChange: { value in withAnimation(easeOut(0.35)) { rate = value } },
                         accessibilityName: strings.rateChoice
                     )
@@ -162,13 +183,20 @@ private struct TodayContent: View {
             ContentWidth {
                 Hero(
                     strings: strings, snapshot: snapshot, offline: offline, chartDays: rangeOf(recent, .m1), width: width,
-                    rates: rates, rate: shown, side: side, onSide: onSide
+                    rates: rates, rate: shown, side: side, onSide: onSide, onPick: onPick
                 )
             }
             let tiles = self.tiles
             if !tiles.isEmpty {
                 Spacer().frame(height: 28)
-                ContentWidth { TileGrid(tiles: tiles, locale: locale, onOpen: onOpenHistory) }
+                ContentWidth {
+                    TileGrid(tiles: tiles, locale: locale) { target in
+                        switch target {
+                        case .chart(let mode): onOpenHistory(mode)
+                        case .currency: onPick()
+                        }
+                    }
+                }
             }
             let extras = orderedExtras
             if !extras.isEmpty {
@@ -207,6 +235,7 @@ private struct Hero: View {
     @Binding var rate: Rate
     let side: Side
     let onSide: (Side) -> Void
+    let onPick: () -> Void
 
     var body: some View {
         let locale = strings.locale
@@ -265,12 +294,13 @@ private struct Hero: View {
     }
 
     private func page(_ rate: Rate, _ figureSize: CGFloat, fill: Bool = false) -> some View {
-        HeroPage(strings: strings, rate: rate, snapshot: snapshot, offline: offline, side: side, onSide: onSide, figureSize: figureSize, fill: fill)
+        HeroPage(strings: strings, rate: rate, snapshot: snapshot, offline: offline, side: side, onSide: onSide, onPick: onPick, figureSize: figureSize, fill: fill)
     }
 }
 
 /// One rate on the hero: its name, when it was updated, the chosen price very large, its move
-/// against the previous close (the dollars only) and the other two prices.
+/// against the previous close (the dollars; the second currency has a button to change it there) and
+/// the other two prices.
 private struct HeroPage: View {
     let strings: Strings
     let rate: Rate
@@ -278,16 +308,16 @@ private struct HeroPage: View {
     let offline: Bool
     let side: Side
     let onSide: (Side) -> Void
+    let onPick: () -> Void
     let figureSize: CGFloat
-    /// In the pager: take the page's whole height, so the ledger sits at the same place on every
-    /// page (the euros have no move above it).
+    /// In the pager: take the page's whole height, so the ledger sits at the same place on every page.
     var fill = false
 
     var body: some View {
         let locale = strings.locale
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                styled(strings.todayTitle(rate), sans(19, weight: 700, color: Bl.soft, tracking: -0.02, height: 1.15))
+                styled(strings.todayTitle(rate, snapshot.latest.second), sans(19, weight: 700, color: Bl.soft, tracking: -0.02, height: 1.15))
                     .accessibilityAddTraits(.isHeader)
                 if let updatedAt = snapshot.latest.updatedAt {
                     Stamp(strings: strings, updatedAt: updatedAt, offline: offline)
@@ -308,6 +338,10 @@ private struct HeroPage: View {
                         }
                     }
                 }
+                if rate.isSecond {
+                    Spacer().frame(height: 16)
+                    CurrencyButton(strings: strings, currency: snapshot.latest.second, units: snapshot.latest.secondUnits, onTap: onPick)
+                }
                 if fill {
                     Spacer(minLength: 22)
                 } else {
@@ -320,6 +354,38 @@ private struct HeroPage: View {
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The second currency, with what its price is for when that isn't one unit (`Peso chileno · 100 CLP`);
+/// a tap changes it.
+private struct CurrencyButton: View {
+    let strings: Strings
+    let currency: CalcCurrency
+    let units: Int
+    let onTap: () -> Void
+
+    var body: some View {
+        let name = units == 1 ? currency.name : "\(currency.name) · \(formatInteger(units, strings.locale)) \(currency.code)"
+        Button(action: onTap) {
+            HStack(spacing: 8) {
+                if let flag = currencyFlag(currency.code) {
+                    Text(verbatim: flag).font(.system(size: 16))
+                }
+                styled(name, sans(15, weight: 600, height: 1.2))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                GlyphIcon(.chevronDown, size: 16, color: Bl.brandInk)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 40)
+            .background(Bl.ink.opacity(0.72))
+            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Bl.lineStrong, lineWidth: 1))
+        }
+        .buttonStyle(Quiet())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(strings.changeCurrency): \(name)"))
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -414,23 +480,29 @@ private struct Ledger: View {
     }
 }
 
+/// What a tile opens: a chart on the History tab, or the choice of the second currency.
+private enum TileTarget {
+    case chart(ChartMode)
+    case currency
+}
+
 private struct TileData {
     let label: String
     let value: String
     let move: Move?
     let foot: String?
-    let open: ChartMode?
+    let open: TileTarget?
 }
 
 /// A ruled ledger entry for one rate.
 private struct Tile: View {
     let tile: TileData
     let locale: AppLocale
-    let onOpen: (ChartMode) -> Void
+    let onOpen: (TileTarget) -> Void
 
     var body: some View {
-        if let mode = tile.open {
-            Button { onOpen(mode) } label: { content }
+        if let target = tile.open {
+            Button { onOpen(target) } label: { content }
                 .buttonStyle(Quiet())
                 .accessibilityElement(children: .combine)
         } else {
@@ -445,7 +517,11 @@ private struct Tile: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if tile.open != nil { GlyphIcon(.arrowRight, size: 14, color: Bl.dim, stroke: 1.4) }
+                switch tile.open {
+                case .chart?: GlyphIcon(.arrowRight, size: 14, color: Bl.dim, stroke: 1.4)
+                case .currency?: GlyphIcon(.chevronDown, size: 14, color: Bl.dim, stroke: 1.4)
+                case nil: EmptyView()
+                }
             }
             styled(tile.value, sans(30, weight: 750, tracking: -0.045, height: 1.1, tabular: true))
                 .lineLimit(1)
@@ -464,7 +540,7 @@ private struct Tile: View {
 private struct TileGrid: View {
     let tiles: [TileData]
     let locale: AppLocale
-    let onOpen: (ChartMode) -> Void
+    let onOpen: (TileTarget) -> Void
 
     var body: some View {
         VStack(spacing: 0) {

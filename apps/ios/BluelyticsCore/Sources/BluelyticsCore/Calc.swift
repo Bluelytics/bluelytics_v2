@@ -31,6 +31,8 @@ public struct CalcCurrency: Equatable, Sendable {
         self.perUsdHundredths = perUsdHundredths
     }
 
+    public static let euro = CalcCurrency(code: "EUR", name: "Euro", group: .main)
+
     /// Sign before an amount: `US$`, `€`, or the ISO code.
     public var sign: String {
         switch code {
@@ -57,8 +59,21 @@ public func calcCurrencies(_ rows: [Currency], _ locale: AppLocale) -> [CalcCurr
         .sorted { compareFolded(fold($0.name), fold($1.name)) }
     return [
         CalcCurrency(code: "USD", name: es ? "Dólar estadounidense" : "US dollar", group: .main),
-        CalcCurrency(code: "EUR", name: "Euro", group: .main),
+        .euro,
     ] + rest.filter { $0.group == .americas } + rest.filter { $0.group == .other }
+}
+
+/// What can be the second currency on Today: every currency of the calculator but the dollar.
+public func secondCurrencies(_ rows: [Currency], _ locale: AppLocale) -> [CalcCurrency] {
+    calcCurrencies(rows, locale).filter { $0.code != "USD" }
+}
+
+/// The saved second currency. Until the list has loaded, one without a rate (nothing is quoted, rather
+/// than quoting the euro in its place); a code the list no longer has goes back to the euro.
+public func secondCurrency(_ code: String, _ rows: [Currency], _ locale: AppLocale) -> CalcCurrency {
+    if code == CalcCurrency.euro.code { return .euro }
+    if rows.isEmpty { return CalcCurrency(code: code, name: code, group: .other) }
+    return secondCurrencies(rows, locale).first { $0.code == code } ?? .euro
 }
 
 private let accents: [Character: Character] = ["á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u", "ü": "u", "ñ": "n"]

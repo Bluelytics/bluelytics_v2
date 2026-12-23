@@ -43,6 +43,8 @@ public struct Latest: Equatable, Sendable {
     public var blueEuro: Quote?
     public var oficialEuro: Quote?
     public var updatedAt: Date?
+    /// The second currency (after the dollar) that `Rate.blueSecond` and `.oficialSecond` quote.
+    public var second: CalcCurrency = .euro
 
     public init(blue: Quote? = nil, oficial: Quote? = nil, blueEuro: Quote? = nil, oficialEuro: Quote? = nil, updatedAt: Date? = nil) {
         self.blue = blue

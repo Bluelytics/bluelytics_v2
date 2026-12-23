@@ -22,12 +22,12 @@ public struct Glance: Equatable, Sendable {
     /// The blue sell price over those days: what the widgets draw.
     public var spark: [Int] { spark(.blue, .sell) }
 
-    /// One price of a rate over those days; empty for the euros, which have no daily series.
+    /// One price of a rate over those days; empty for the second currency, which has no daily series.
     public func spark(_ rate: Rate, _ side: Side) -> [Int] {
         switch rate {
         case .blue: return blueDays.map { $0.value(side) }
         case .oficial: return oficialDays.map { $0.value(side) }
-        case .blueEuro, .oficialEuro: return []
+        case .blueSecond, .oficialSecond: return []
         }
     }
 

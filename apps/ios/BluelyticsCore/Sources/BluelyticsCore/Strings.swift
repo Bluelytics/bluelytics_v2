@@ -29,25 +29,43 @@ public struct Strings: Sendable {
     public var oficial: String { pick("Dólar oficial", "Official dollar") }
     public var blueShort: String { "Blue" }
     public var oficialShort: String { pick("Oficial", "Official") }
-    public var euroBlue: String { pick("Euro blue", "Blue euro") }
-    public var euroOficial: String { pick("Euro oficial", "Official euro") }
-    public func rateName(_ rate: Rate) -> String {
+    public var euroBlue: String { rateName(.blueSecond) }
+    /// `Euro blue`, `Real oficial`, `Peso chileno blue`: the second currency by its everyday name.
+    public func rateName(_ rate: Rate, _ second: CalcCurrency = .euro) -> String {
+        let name = everydayName(second.code) ?? second.name
         switch rate {
         case .blue: return blue
         case .oficial: return oficial
-        case .blueEuro: return euroBlue
-        case .oficialEuro: return euroOficial
+        case .blueSecond: return pick("\(name) blue", "Blue \(name)")
+        case .oficialSecond: return pick("\(name) oficial", "Official \(name)")
         }
     }
-    /// For the rate selector, where four must fit in a row: `Blue`, `Oficial`, `€ blue`, `€ oficial`.
-    public func rateShort(_ rate: Rate) -> String {
+    /// For the tiles and the ticker, where a long name would be cut: `Real blue`, `100 CLP blue`.
+    public func rateLabel(_ rate: Rate, _ second: CalcCurrency, units: Int) -> String {
+        if !rate.isSecond || (units == 1 && everydayName(second.code) != nil) { return rateName(rate, second) }
+        let what = units == 1 ? second.code : "\(formatInteger(units, locale)) \(second.code)"
+        return "\(what) \((rate == .blueSecond ? blueShort : oficialShort).lowercased())"
+    }
+    /// For the rate selector, where four must fit in a row: `Blue`, `Oficial`, `€ Blue`, `€ Oficial`.
+    public func rateShort(_ rate: Rate, _ second: CalcCurrency = .euro) -> String {
+        let sign = ["EUR": "€", "BRL": "R$", "GBP": "£"][second.code] ?? second.code
         switch rate {
         case .blue: return blueShort
         case .oficial: return oficialShort
-        case .blueEuro: return "€ \(blueShort)"
-        case .oficialEuro: return "€ \(oficialShort)"
+        case .blueSecond: return "\(sign) \(blueShort)"
+        case .oficialSecond: return "\(sign) \(oficialShort)"
         }
     }
+    private func everydayName(_ code: String) -> String? {
+        switch code {
+        case "EUR": return pick("Euro", "euro")
+        case "BRL": return pick("Real", "real")
+        case "GBP": return pick("Libra", "pound")
+        case "JPY": return pick("Yen", "yen")
+        default: return nil
+        }
+    }
+    public var changeCurrency: String { pick("Cambiar moneda", "Change currency") }
     public func sideName(_ side: Side) -> String {
         switch side {
         case .sell: return sell
@@ -67,7 +85,9 @@ public struct Strings: Sendable {
 
     // Today
     public var todayTitle: String { todayTitle(.blue) }
-    public func todayTitle(_ rate: Rate) -> String { pick("\(rateName(rate)) hoy", "\(rateName(rate)) today") }
+    public func todayTitle(_ rate: Rate, _ second: CalcCurrency = .euro) -> String {
+        pick("\(rateName(rate, second)) hoy", "\(rateName(rate, second)) today")
+    }
     public var allRates: String { pick("Todas las cotizaciones", "All rates") }
     public var lastMonth: String { pick("Blue y oficial, últimas semanas", "Blue and official, last weeks") }
     public var otherRates: String { pick("Otros tipos de dólar", "Other dollar rates") }

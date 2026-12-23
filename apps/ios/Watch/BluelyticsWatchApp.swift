@@ -116,7 +116,7 @@ private struct Pages: View {
 }
 
 /// One rate: the chosen price large, its move against the previous close and the last weeks as a
-/// line (the dollars; the euros have no daily series), and the other price underneath.
+/// line (the dollars; the euro has no daily series), and the other price underneath.
 private struct QuotePage: View {
     let rate: Rate
     let glance: Glance

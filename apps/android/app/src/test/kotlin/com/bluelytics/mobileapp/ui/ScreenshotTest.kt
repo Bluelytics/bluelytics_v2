@@ -116,5 +116,12 @@ class ScreenshotTest {
         rule.tap(if (es) "Promedio" else "Average")
         shoot("$tag-10-today-euro-average")
         rule.tap(if (es) "Venta" else "Sell")
+        for ((code, name) in listOf("BRL" to "real", "CLP" to "clp")) {
+            rule.runOnIdle { harness.settings.setSecond(code) }
+            rule.mainClock.advanceTimeBy(400)
+            shoot("$tag-11-today-$name")
+        }
+        scrollBy(620f)
+        shoot("$tag-12-today-clp-more")
     }
 }

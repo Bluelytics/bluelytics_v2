@@ -1,5 +1,6 @@
 /* Today: the tape, the hero (one page per rate: swipe it or use the selector above it; the price
- * shown large is sell, buy or the average), the other rates and a quick dollars-to-pesos table. */
+ * shown large is sell, buy or the average; the second currency is the person's choice), the other rates
+ * and a quick dollars-to-pesos table. */
 package com.bluelytics.mobileapp.ui.screens
 
 import androidx.compose.animation.core.Animatable
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bluelytics.mobileapp.data.AppStore
 import com.bluelytics.mobileapp.data.StoreState
 import com.bluelytics.mobileapp.domain.AppLocale
+import com.bluelytics.mobileapp.domain.CalcCurrency
 import com.bluelytics.mobileapp.domain.ChartMode
 import com.bluelytics.mobileapp.domain.DayRates
 import com.bluelytics.mobileapp.domain.Direction
@@ -65,6 +68,7 @@ import com.bluelytics.mobileapp.domain.NBSP
 import com.bluelytics.mobileapp.domain.Quote
 import com.bluelytics.mobileapp.domain.RangePreset
 import com.bluelytics.mobileapp.domain.Snapshot
+import com.bluelytics.mobileapp.domain.currencyFlag
 import com.bluelytics.mobileapp.domain.formatAmount
 import com.bluelytics.mobileapp.domain.formatDateTime
 import com.bluelytics.mobileapp.domain.formatDay
@@ -111,6 +115,9 @@ import com.bluelytics.mobileapp.domain.Rate
 import com.bluelytics.mobileapp.domain.Side
 import com.bluelytics.mobileapp.domain.quote
 import com.bluelytics.mobileapp.domain.rates
+import com.bluelytics.mobileapp.domain.secondCurrencies
+import com.bluelytics.mobileapp.domain.secondCurrency
+import com.bluelytics.mobileapp.domain.secondUnits
 import com.bluelytics.mobileapp.domain.value
 import com.bluelytics.mobileapp.ui.widgets.Segmented
 import kotlinx.coroutines.launch
@@ -118,9 +125,11 @@ import kotlinx.coroutines.launch
 /** Opens the History tab in the given mode (from the official and gap tiles). */
 @Composable
 fun TodayScreen(strings: Strings, onOpenHistory: (ChartMode) -> Unit) {
-    val store = LocalApp.current.store
+    val (store, settings) = LocalApp.current.let { it.store to it.settings }
     val state by store.state.collectAsStateWithLifecycle()
-    val snapshot = remember(state.latest, state.series) { state.snapshot }
+    val code by settings.second.collectAsStateWithLifecycle()
+    val second = remember(code, state.currencies, strings.locale) { secondCurrency(code, state.currencies, strings.locale) }
+    val snapshot = remember(state.latest, state.series, second) { state.latest?.let { Snapshot.of(it.copy(second = second), state.series) } }
     if (snapshot?.latest?.blue == null) {
         Empty(state, store, strings)
         return
@@ -167,10 +176,12 @@ private fun Content(state: StoreState, store: AppStore, snapshot: Snapshot, stri
     val oficial = latest.oficial
     val extras = extraOrder.flatMap { code -> state.extras.filter { it.code == code } }
     fun changeOf(move: Move?) = move?.let { formatSignedPercent(it.ratio, locale, 2) }
+    fun secondLabel(rate: Rate) = strings.rateLabel(rate, latest.second, latest.secondUnits)
+    var picking by rememberSaveable { mutableStateOf(false) }
     val tape = buildList {
         add(TapeItem(strings.blue, formatPesos(blue.sell, locale), snapshot.blueMove?.direction, changeOf(snapshot.blueMove)))
         if (oficial != null) add(TapeItem(strings.oficial, formatPesos(oficial.sell, locale), snapshot.oficialMove?.direction, changeOf(snapshot.oficialMove)))
-        latest.blueEuro?.let { add(TapeItem(strings.euroBlue, formatPesos(it.sell, locale))) }
+        latest.quote(Rate.blueSecond)?.let { add(TapeItem(secondLabel(Rate.blueSecond), formatPesos(it.sell, locale))) }
         snapshot.gap?.let { add(TapeItem(strings.gap, formatPercent(it, locale))) }
         for (rate in extras) add(TapeItem(strings.extraName(rate.code), formatPesosCents(rate.sell, locale)))
     }
@@ -179,8 +190,10 @@ private fun Content(state: StoreState, store: AppStore, snapshot: Snapshot, stri
             add(TileData(strings.oficial, formatPesos(oficial.sell, locale), snapshot.oficialMove, "${strings.buy} ${formatPesos(oficial.buy, locale)}") { onOpenHistory(ChartMode.rates) })
         }
         snapshot.gap?.let { add(TileData(strings.gapLong, formatPercent(it, locale), null, strings.gapFoot) { onOpenHistory(ChartMode.gap) }) }
-        latest.blueEuro?.let { add(TileData(strings.euroBlue, formatPesos(it.sell, locale), null, "${strings.buy} ${formatPesos(it.buy, locale)}")) }
-        latest.oficialEuro?.let { add(TileData(strings.euroOficial, formatPesos(it.sell, locale), null, "${strings.buy} ${formatPesos(it.buy, locale)}")) }
+        for (rate in listOf(Rate.blueSecond, Rate.oficialSecond)) {
+            val quote = latest.quote(rate) ?: continue
+            add(TileData(secondLabel(rate), formatPesos(quote.sell, locale), null, "${strings.buy} ${formatPesos(quote.buy, locale)}", Glyph.chevronDown) { picking = true })
+        }
     }
     val chartDays = remember(state.recent) { rangeOf(state.recent, RangePreset.m1) }
     val settings = LocalApp.current.settings
@@ -217,14 +230,14 @@ private fun Content(state: StoreState, store: AppStore, snapshot: Snapshot, stri
                     Segmented(
                         values = rates,
                         selected = rates.getOrElse(pager.targetPage) { Rate.blue },
-                        labelOf = { strings.rateShort(it) },
+                        labelOf = { strings.rateShort(it, latest.second) },
                         onChange = { value -> scope.launch { pager.animateScrollToPage(rates.indexOf(value)) } },
                         label = strings.rateChoice,
                     )
                 }
                 Spacer(Modifier.height(12.dp))
             }
-            ContentWidth { Hero(strings, snapshot, state.offline, chartDays, rates, pager, side, settings::setSide) }
+            ContentWidth { Hero(strings, snapshot, state.offline, chartDays, rates, pager, side, settings::setSide) { picking = true } }
             if (tiles.isNotEmpty()) {
                 Spacer(Modifier.height(28.dp))
                 ContentWidth { TileGrid(tiles, locale) }
@@ -247,6 +260,14 @@ private fun Content(state: StoreState, store: AppStore, snapshot: Snapshot, stri
             Wordmark()
         }
     }
+
+    if (picking) {
+        val currencies = remember(state.currencies, locale) { secondCurrencies(state.currencies, locale) }
+        CurrencySheet(currencies, latest.second.code, strings, onClose = { picking = false }) { chosen ->
+            settings.setSecond(chosen)
+            picking = false
+        }
+    }
 }
 
 /**
@@ -264,6 +285,7 @@ private fun Hero(
     pager: PagerState,
     side: Side,
     onSide: (Side) -> Unit,
+    onPick: () -> Unit,
 ) {
     val locale = strings.locale
     val rate = rates.getOrElse(pager.currentPage) { Rate.blue }
@@ -286,10 +308,10 @@ private fun Hero(
                 // The pager takes the height of the tallest page: every page, laid out unseen, sets it.
                 Box {
                     Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
-                        for (value in rates) HeroPage(strings, value, snapshot, offline, side, {}, figureSize, fill = false)
+                        for (value in rates) HeroPage(strings, value, snapshot, offline, side, {}, {}, figureSize, fill = false)
                     }
                     HorizontalPager(pager, Modifier.matchParentSize(), verticalAlignment = Alignment.Top) { index ->
-                        HeroPage(strings, rates[index], snapshot, offline, side, onSide, figureSize, fill = true)
+                        HeroPage(strings, rates[index], snapshot, offline, side, onSide, onPick, figureSize, fill = true)
                     }
                 }
             }
@@ -322,7 +344,7 @@ private fun Hero(
 
 /**
  * One rate on the hero: its name, when it was updated, the chosen price very large, its move against
- * the previous close (the dollars only) and the other two prices. With `fill` (in the pager) it takes
+ * the previous close (the dollars; the second currency has a button to change it there) and the other two prices. With `fill` (in the pager) it takes
  * the page's whole height, so the ledger sits at the same place on every page.
  */
 @Composable
@@ -333,6 +355,7 @@ private fun HeroPage(
     offline: Boolean,
     side: Side,
     onSide: (Side) -> Unit,
+    onPick: () -> Unit,
     figureSize: Float,
     fill: Boolean,
 ) {
@@ -340,7 +363,7 @@ private fun HeroPage(
     val updatedAt = snapshot.latest.updatedAt
     val quote = snapshot.latest.quote(rate)
     Column(Modifier.fillMaxWidth().then(if (fill) Modifier.fillMaxHeight() else Modifier).padding(horizontal = 20.dp)) {
-        Text(strings.todayTitle(rate), Modifier.semantics { heading() }, style = sans(19f, weight = 700, color = Bl.soft, tracking = -0.02f, height = 1.15f))
+        Text(strings.todayTitle(rate, snapshot.latest.second), Modifier.semantics { heading() }, style = sans(19f, weight = 700, color = Bl.soft, tracking = -0.02f, height = 1.15f))
         if (updatedAt != null) {
             Spacer(Modifier.height(8.dp))
             Stamp(strings, formatDateTime(updatedAt, locale), offline)
@@ -374,6 +397,10 @@ private fun HeroPage(
                     snapshot.previousDay?.let { Text(strings.vsPrevious(formatDay(it, locale, short = true)), style = BlType.note()) }
                 }
             }
+            if (rate.isSecond) {
+                Spacer(Modifier.height(16.dp))
+                CurrencyButton(strings, snapshot.latest.second, snapshot.latest.secondUnits, onPick)
+            }
             Spacer(Modifier.height(22.dp))
             if (fill) Spacer(Modifier.weight(1f))
             Ledger(
@@ -382,6 +409,28 @@ private fun HeroPage(
                 },
             )
         }
+    }
+}
+
+/**
+ * The second currency, with what its price is for when that isn't one unit (`Peso chileno · 100 CLP`);
+ * a tap changes it.
+ */
+@Composable
+private fun CurrencyButton(strings: Strings, currency: CalcCurrency, units: Long, onTap: () -> Unit) {
+    val name = if (units == 1L) currency.name else "${currency.name} · ${formatInteger(units, strings.locale)} ${currency.code}"
+    Row(
+        Modifier
+            .pressable(onTap, label = "${strings.changeCurrency}: $name", minHeight = 40.dp)
+            .background(Bl.ink.copy(alpha = 0.72f), RoundedCornerShape(2.dp))
+            .border(1.dp, Bl.lineStrong, RoundedCornerShape(2.dp))
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        currencyFlag(currency.code)?.let { Text(it, style = sans(16f)) }
+        Text(name, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis, style = sans(15f, weight = 600, height = 1.2f))
+        GlyphIcon(Glyph.chevronDown, 16.dp, Bl.brandInk)
     }
 }
 
@@ -455,16 +504,15 @@ private fun Ledger(entries: List<Pair<String, String>>) {
     }
 }
 
-private class TileData(val label: String, val value: String, val move: Move?, val foot: String?, val onTap: (() -> Unit)? = null)
+private class TileData(val label: String, val value: String, val move: Move?, val foot: String?, val glyph: Glyph = Glyph.arrowRight, val onTap: () -> Unit)
 
 /** A ruled ledger entry for one rate. */
 @Composable
 private fun Tile(tile: TileData, locale: AppLocale, modifier: Modifier) {
-    val base = if (tile.onTap != null) modifier.pressable(tile.onTap) else modifier.semantics(mergeDescendants = true) {}
-    Column(base) {
+    Column(modifier.pressable(tile.onTap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tile.label.uppercase(), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = BlType.label())
-            if (tile.onTap != null) GlyphIcon(Glyph.arrowRight, 14.dp, Bl.dim, stroke = 1.4f)
+            GlyphIcon(tile.glyph, 14.dp, Bl.dim, stroke = 1.4f)
         }
         Spacer(Modifier.height(8.dp))
         FitText(tile.value, sans(30f, weight = 750, tracking = -0.045f, height = 1.1f, tabular = true))

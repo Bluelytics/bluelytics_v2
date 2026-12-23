@@ -30,14 +30,17 @@ extension Quote {
     }
 }
 
-/// The quotes of `/v2/latest`.
+/// What Today and the watch quote: the dollar, and a second currency that the person chooses (the euro
+/// until then).
 public enum Rate: String, CaseIterable, Sendable {
     case blue
     case oficial
-    case blueEuro
-    case oficialEuro
+    case blueSecond
+    case oficialSecond
 
-    /// The daily series has the two dollars only: the euros have no previous close and no chart.
+    public var isSecond: Bool { self == .blueSecond || self == .oficialSecond }
+
+    /// The daily series has the two dollars only: the second currency has no previous close and no chart.
     public var hasHistory: Bool { self == .blue || self == .oficial }
 }
 
@@ -46,9 +49,37 @@ extension Latest {
         switch rate {
         case .blue: return blue
         case .oficial: return oficial
-        case .blueEuro: return blueEuro
-        case .oficialEuro: return oficialEuro
+        case .blueSecond: return secondQuote(blue, euro: blueEuro)
+        case .oficialSecond: return secondQuote(oficial, euro: oficialEuro)
         }
+    }
+
+    /// The same quotes with another second currency.
+    public func showing(_ currency: CalcCurrency) -> Latest {
+        var copy = self
+        copy.second = currency
+        return copy
+    }
+
+    /// How many units of the second currency its quotes are for: 1, or 100, 1,000… when one unit is
+    /// worth less than 10 pesos (`100 CLP`). Set by the blue price, so both rates use the same.
+    public var secondUnits: Int {
+        guard let rate = rateFor(second, usd: (blue ?? oficial)?.sell, eur: (blueEuro ?? oficialEuro)?.sell), rate > 0 else { return 1 }
+        var units = 1
+        while rate * Double(units) < 1_000 && units < 1_000_000_000 { units *= units == 1 ? 100 : 10 }
+        return units
+    }
+
+    /// The euro has published quotes; any other currency goes through the dollar. Whole pesos from
+    /// 1,000 up, like the published ones.
+    private func secondQuote(_ usd: Quote?, euro: Quote?) -> Quote? {
+        guard let buy = rateFor(second, usd: usd?.buy, eur: euro?.buy), let sell = rateFor(second, usd: usd?.sell, eur: euro?.sell) else { return nil }
+        let units = Double(secondUnits)
+        func rounded(_ rate: Double) -> Int {
+            let price = rate * units
+            return price >= 100_000 ? Int((price / 100).rounded()) * 100 : Int(price.rounded())
+        }
+        return Quote(rounded(buy), rounded(sell))
     }
 
     /// The rates that have a quote now, in the order of `Rate`.
@@ -60,7 +91,7 @@ extension DayRates {
         switch rate {
         case .blue: return blue
         case .oficial: return oficial
-        case .blueEuro, .oficialEuro: return nil
+        case .blueSecond, .oficialSecond: return nil
         }
     }
 }
