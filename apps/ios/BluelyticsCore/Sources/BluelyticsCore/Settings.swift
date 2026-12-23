@@ -36,11 +36,14 @@ public final class DefaultsPreferences: Preferences {
 public final class Settings {
     private static let localeKey = "locale"
     private static let sideKey = "side"
+    private static let secondKey = "second_currency"
 
     public let prefs: Preferences
     public private(set) var locale: AppLocale
     /// The price shown large on Today: sell until the person chooses another.
     public private(set) var side: Side
+    /// ISO code of the currency Today shows after the dollar: the euro until another is chosen.
+    public private(set) var second: String
     public var onChange: (() -> Void)?
 
     /// `deviceLocale` applies until a language is chosen: Spanish on a Spanish-language device,
@@ -49,6 +52,7 @@ public final class Settings {
         self.prefs = prefs
         locale = prefs.string(Settings.localeKey).flatMap(AppLocale.init(rawValue:)) ?? deviceLocale
         side = prefs.string(Settings.sideKey).flatMap(Side.init(rawValue:)) ?? .sell
+        second = prefs.string(Settings.secondKey) ?? CalcCurrency.euro.code
     }
 
     /// The device language as the app uses it: `es` for any Spanish, `en` for anything else.
@@ -67,6 +71,13 @@ public final class Settings {
         guard value != side else { return }
         side = value
         prefs.set(Settings.sideKey, string: value.rawValue)
+        onChange?()
+    }
+
+    public func setSecond(_ code: String) {
+        guard code != second else { return }
+        second = code
+        prefs.set(Settings.secondKey, string: code)
         onChange?()
     }
 

@@ -40,11 +40,11 @@ data class Snapshot(
     val previousBlue: Quote? = null,
     val previousOficial: Quote? = null,
 ) {
-    /** The previous close of a rate; the euros have none. */
+    /** The previous close of a rate; the second currency has none. */
     fun previous(rate: Rate): Quote? = when (rate) {
         Rate.blue -> previousBlue
         Rate.oficial -> previousOficial
-        Rate.blueEuro, Rate.oficialEuro -> null
+        Rate.blueSecond, Rate.oficialSecond -> null
     }
 
     /** The move of one price of a rate against its previous close (`move(blue, sell)` is `blueMove`). */

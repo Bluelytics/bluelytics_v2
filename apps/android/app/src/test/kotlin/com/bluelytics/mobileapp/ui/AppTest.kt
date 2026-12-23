@@ -109,6 +109,28 @@ class AppTest {
     }
 
     @Test
+    fun `today - the second currency can be changed, and is remembered`() {
+        val harness = rule.pumpApp()
+        rule.tap("€ Blue")
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        rule.tap("Cambiar moneda: Euro")
+        rule.mainClock.advanceTimeBy(400)
+        assertShown("Elegí la moneda")
+        assertGone("Dólar estadounidense (USD)")
+        rule.onNodeWithTag(CURRENCY_SEARCH_TAG).performTextInput("real bras")
+        rule.waitForIdle()
+        rule.tap("Real brasileño (BRL)")
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        assertShown("Real blue hoy")
+        assertShown("REAL OFICIAL")
+        assertShown("R$ Blue")
+        assertGone("Euro blue hoy")
+        assertEquals("BRL", harness.settings.prefs.getString("second_currency"))
+    }
+
+    @Test
     fun `today - in English every label and number format changes`() {
         rule.pumpApp(locale = AppLocale.en)
         assertShown("Blue dollar today")

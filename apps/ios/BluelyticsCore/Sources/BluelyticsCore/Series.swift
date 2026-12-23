@@ -51,12 +51,12 @@ public struct Snapshot: Equatable, Sendable {
         self.previousOficial = previousOficial
     }
 
-    /// The previous close of a rate; the euros have none.
+    /// The previous close of a rate; the second currency has none.
     public func previous(_ rate: Rate) -> Quote? {
         switch rate {
         case .blue: return previousBlue
         case .oficial: return previousOficial
-        case .blueEuro, .oficialEuro: return nil
+        case .blueSecond, .oficialSecond: return nil
         }
     }
 

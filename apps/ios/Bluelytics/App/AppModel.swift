@@ -32,6 +32,12 @@ final class AppModel: ObservableObject {
     var locale: AppLocale { settings.locale }
     var strings: Strings { Strings.of(settings.locale) }
 
+    /// The live quotes, with the second currency the person chose.
+    var snapshot: Snapshot? {
+        guard let latest = store.latest else { return nil }
+        return Snapshot.of(latest.showing(secondCurrency(settings.second, store.currencies, locale)), store.series)
+    }
+
     /// The production wiring: the public API, the cache in Library/Caches, UserDefaults, APNs.
     static func live(push: PushBackend) -> AppModel {
         let prefs = DefaultsPreferences()

@@ -77,6 +77,8 @@ data class Latest(
     val blueEuro: Quote? = null,
     val oficialEuro: Quote? = null,
     val updatedAt: Instant? = null,
+    /** The second currency (after the dollar) that `Rate.blueSecond` and `oficialSecond` quote. */
+    val second: CalcCurrency = CalcCurrency.EURO,
 ) {
     companion object {
         fun fromJson(json: JsonElement?): Latest {

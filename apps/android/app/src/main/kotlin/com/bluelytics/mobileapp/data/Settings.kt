@@ -4,6 +4,7 @@ package com.bluelytics.mobileapp.data
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.bluelytics.mobileapp.domain.AppLocale
+import com.bluelytics.mobileapp.domain.CalcCurrency
 import com.bluelytics.mobileapp.domain.Side
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,8 +74,20 @@ class Settings(val prefs: Prefs, deviceLocale: AppLocale) {
         prefs.putString(SIDE_KEY, value.name)
     }
 
+    private val _second = MutableStateFlow(prefs.getString(SECOND_KEY) ?: CalcCurrency.EURO.code)
+
+    /** ISO code of the currency Today shows after the dollar: the euro until another is chosen. */
+    val second: StateFlow<String> = _second.asStateFlow()
+
+    fun setSecond(code: String) {
+        if (code == _second.value) return
+        _second.value = code
+        prefs.putString(SECOND_KEY, code)
+    }
+
     private companion object {
         const val LOCALE_KEY = "locale"
         const val SIDE_KEY = "side"
+        const val SECOND_KEY = "second_currency"
     }
 }

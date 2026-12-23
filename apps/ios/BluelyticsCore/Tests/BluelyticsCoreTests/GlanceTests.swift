@@ -41,7 +41,7 @@ final class GlanceTests: XCTestCase {
         XCTAssertEqual(glance.spark(.blue, .buy), glance.blueDays.map(\.buy))
         XCTAssertEqual(glance.spark(.blue, .average).last, latest.blue?.average)
         XCTAssertEqual(glance.spark, glance.spark(.blue, .sell))
-        XCTAssertTrue(glance.spark(.blueEuro, .sell).isEmpty)
+        XCTAssertTrue(glance.spark(.blueSecond, .sell).isEmpty)
     }
 
     func testFetchesBothFeeds() async throws {

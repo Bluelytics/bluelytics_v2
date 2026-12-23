@@ -3,8 +3,10 @@
 package com.bluelytics.mobileapp.i18n
 
 import com.bluelytics.mobileapp.domain.AppLocale
+import com.bluelytics.mobileapp.domain.CalcCurrency
 import com.bluelytics.mobileapp.domain.Rate
 import com.bluelytics.mobileapp.domain.Side
+import com.bluelytics.mobileapp.domain.formatInteger
 
 class Strings private constructor(val locale: AppLocale) {
     private fun pick(spanish: String, english: String): String = if (locale == AppLocale.es) spanish else english
@@ -26,22 +28,50 @@ class Strings private constructor(val locale: AppLocale) {
     val oficial: String get() = pick("Dólar oficial", "Official dollar")
     val blueShort: String get() = "Blue"
     val oficialShort: String get() = pick("Oficial", "Official")
-    val euroBlue: String get() = pick("Euro blue", "Blue euro")
-    val euroOficial: String get() = pick("Euro oficial", "Official euro")
-    fun rateName(rate: Rate): String = when (rate) {
-        Rate.blue -> blue
-        Rate.oficial -> oficial
-        Rate.blueEuro -> euroBlue
-        Rate.oficialEuro -> euroOficial
+
+    /** `Euro blue`, `Real oficial`, `Peso chileno blue`: the second currency by its everyday name. */
+    fun rateName(rate: Rate, second: CalcCurrency = CalcCurrency.EURO): String {
+        val name = everydayName(second.code) ?: second.name
+        return when (rate) {
+            Rate.blue -> blue
+            Rate.oficial -> oficial
+            Rate.blueSecond -> pick("$name blue", "Blue $name")
+            Rate.oficialSecond -> pick("$name oficial", "Official $name")
+        }
+    }
+
+    /** For the tiles and the ticker, where a long name would be cut: `Real blue`, `100 CLP blue`. */
+    fun rateLabel(rate: Rate, second: CalcCurrency, units: Long): String {
+        if (!rate.isSecond || (units == 1L && everydayName(second.code) != null)) return rateName(rate, second)
+        val what = if (units == 1L) second.code else "${formatInteger(units, locale)} ${second.code}"
+        return "$what ${(if (rate == Rate.blueSecond) blueShort else oficialShort).lowercase()}"
     }
 
     /** For the rate selector, where four must fit in a row: `Blue`, `Oficial`, `€ Blue`, `€ Oficial`. */
-    fun rateShort(rate: Rate): String = when (rate) {
-        Rate.blue -> blueShort
-        Rate.oficial -> oficialShort
-        Rate.blueEuro -> "€ $blueShort"
-        Rate.oficialEuro -> "€ $oficialShort"
+    fun rateShort(rate: Rate, second: CalcCurrency = CalcCurrency.EURO): String {
+        val sign = when (second.code) {
+            "EUR" -> "€"
+            "BRL" -> "R$"
+            "GBP" -> "£"
+            else -> second.code
+        }
+        return when (rate) {
+            Rate.blue -> blueShort
+            Rate.oficial -> oficialShort
+            Rate.blueSecond -> "$sign $blueShort"
+            Rate.oficialSecond -> "$sign $oficialShort"
+        }
     }
+
+    private fun everydayName(code: String): String? = when (code) {
+        "EUR" -> pick("Euro", "euro")
+        "BRL" -> pick("Real", "real")
+        "GBP" -> pick("Libra", "pound")
+        "JPY" -> pick("Yen", "yen")
+        else -> null
+    }
+
+    val changeCurrency: String get() = pick("Cambiar moneda", "Change currency")
 
     fun sideName(side: Side): String = when (side) {
         Side.sell -> sell
@@ -60,7 +90,8 @@ class Strings private constructor(val locale: AppLocale) {
 
     // Today
     val todayTitle: String get() = pick("Dólar blue hoy", "Blue dollar today")
-    fun todayTitle(rate: Rate): String = pick("${rateName(rate)} hoy", "${rateName(rate)} today")
+    fun todayTitle(rate: Rate, second: CalcCurrency = CalcCurrency.EURO): String =
+        pick("${rateName(rate, second)} hoy", "${rateName(rate, second)} today")
     val allRates: String get() = pick("Todas las cotizaciones", "All rates")
     val lastMonth: String get() = pick("Blue y oficial, últimas semanas", "Blue and official, last weeks")
     val otherRates: String get() = pick("Otros tipos de dólar", "Other dollar rates")
